@@ -1,1 +1,44 @@
-# baazigar11-app
+# Baazigar11
+
+A free-to-play cricket gaming platform: **Fantasy Cricket** + **Match Prediction**. No real-money
+wagering, deposits, withdrawals, or cash rewards anywhere in this codebase — only non-redeemable
+virtual points.
+
+## Applications
+
+| App              | Stack                                         | Status (Sprint 1)                          |
+|------------------|------------------------------------------------|---------------------------------------------|
+| `gaming-backend` | ASP.NET Core Web API (.NET 8*), Clean Architecture modular monolith, Dapper + PostgreSQL, Redis, JWT, SignalR | Auth, roles, cricket data layer (mock provider) — builds clean, 12/12 tests pass |
+| `gaming-mobile`  | React Native + TypeScript                     | Splash, OTP auth, Home (live match data), My Games/Rewards/History/Profile tabs — type-checks clean, Jest passes |
+| `gaming-admin`   | React + TypeScript + Vite                     | Login, dashboard, user/role views, match management (real data), placeholder pages for later modules — builds clean |
+| `database`       | PostgreSQL 14+ schema + PL/pgSQL functions     | Schema, role seed, super-admin seed, all functions the backend calls |
+
+\* The brief asked for .NET 10 LTS; only the .NET 8 SDK is installed on this machine. See
+`gaming-backend/README.md` for why that's a one-line `TargetFramework` change later, not an
+architecture change now.
+
+## Quick start
+
+1. **Database + Redis**: `docker compose up -d` (from this folder). This starts PostgreSQL 17 and
+   Redis 7 in containers and auto-runs the four scripts in `database/` on first boot — no manual
+   install needed. See `docker-compose.yml` and `database/README.md`.
+2. **Backend**: `gaming-backend/README.md` — points at the Docker containers by default, then
+   `dotnet run`.
+3. **Admin panel**: `gaming-admin/README.md` — `npm install && npm run dev`.
+4. **Mobile app**: `gaming-mobile/README.md` — `npm install`, point `src/api/client.ts` at your
+   backend, then `npm run android`.
+
+## Roles
+
+`SuperAdmin`, `GameManager`, `SupportExecutive` (admin panel staff, password login) and `Player`
+(mobile app, mobile-number + OTP login, assigned automatically on first verification).
+
+## What's real vs. mock, platform-wide
+
+Real in Sprint 1: registration/login/OTP/JWT/refresh/logout, role-based access, user profile,
+match data (via a mock cricket provider standing in for EntitySport/Roanuz), the admin Match
+Management screen, and the mobile Home screen's match list.
+
+Mock/placeholder, each labeled in its own file or on-screen: fantasy contests, predictions,
+rewards/virtual points, notifications, reports, audit logs, settings. These ship with the fantasy
+and prediction engines in Sprint 2 — this sprint intentionally stops at the foundation.

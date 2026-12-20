@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\GamingBackend.Modules.Identity.Domain\GamingBackend.Modules.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\GamingBackend.Shared.Common\GamingBackend.Shared.Common.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

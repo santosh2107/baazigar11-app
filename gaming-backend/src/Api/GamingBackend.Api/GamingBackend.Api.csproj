@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
+    <PackageReference Include="Serilog.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Serilog.Settings.Configuration" Version="11.0.1" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageReference Include="StackExchange.Redis" Version="3.6.0" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Modules\Identity\GamingBackend.Modules.Identity.Application\GamingBackend.Modules.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\GamingBackend.Modules.Identity.Infrastructure\GamingBackend.Modules.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\GamingBackend.Modules.Identity.Domain\GamingBackend.Modules.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\Shared\GamingBackend.Shared.Common\GamingBackend.Shared.Common.csproj" />
+    <ProjectReference Include="..\..\Shared\GamingBackend.Shared.Infrastructure\GamingBackend.Shared.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Cricket\GamingBackend.Modules.Cricket.Application\GamingBackend.Modules.Cricket.Application.csproj" />
+  </ItemGroup>
+
+</Project>

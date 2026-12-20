@@ -1,0 +1,79 @@
+# Baazigar11 — full stack: PostgreSQL + Redis + backend API + admin panel,
+# all on one Docker network so they can be run together on a single server.
+# Host ports are offset (5433 / 6380 for Postgres/Redis) because this machine
+# already runs other projects' Postgres/Redis containers on the standard
+# 5432 / 6379 ports. The mobile app is NOT part of this stack — it ships as
+# a standalone Android APK and only talks to the backend over HTTP.
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: baazigar11-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: baazigar11_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - baazigar11_postgres_data:/var/lib/postgresql/data
+      - ./database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: baazigar11-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - baazigar11_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./gaming-backend
+      dockerfile: Dockerfile
+    container_name: baazigar11-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      # Inside the Docker network, services reach each other by service name
+      # on their *container* ports (5432/6379), not the offset host ports.
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=baazigar11_dev;Username=postgres;Password=postgres;"
+      ConnectionStrings__Redis: "redis:6379"
+    ports:
+      - "5050:8080"
+
+  admin:
+    build:
+      context: ./gaming-admin
+      dockerfile: Dockerfile
+      args:
+        # Baked in at build time — must be an address the browser can reach
+        # (the backend's host-mapped port), not the Docker-internal name.
+        VITE_API_BASE_URL: http://localhost:5050
+    container_name: baazigar11-admin
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8090:80"
+
+volumes:
+  baazigar11_postgres_data:
+  baazigar11_redis_data:
