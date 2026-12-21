@@ -26,7 +26,22 @@ To add new scripts to a database that already exists, without losing its data, r
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/005_game_tables.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/006_match_functions.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/007_user_team_functions.sql
+docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/008_points_functions.sql
 ```
+
+If `005_game_tables.sql` was already run before `008` existed, don't run it again. Add its two newer columns,
+then run `006`, `007` and `008`, which are safe to repeat:
+
+```sql
+ALTER TABLE matches
+  ADD COLUMN no_toss BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN no_winner BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD CONSTRAINT ck_matches_no_toss CHECK (NOT no_toss OR toss_winner_id IS NULL),
+  ADD CONSTRAINT ck_matches_no_winner CHECK (NOT no_winner OR winner_id IS NULL);
+```
+
+`tests/points_test.sql` checks the scoring rules against a worked example. It rolls everything back, so it is safe to run
+on any local database, and it never runs automatically.
 
 Sample matches for local testing are in `sample/sample_matches.sql`. They never load automatically; run the file the same way.
 
@@ -45,6 +60,7 @@ psql -d baazigar11_dev -f 004_stored_procedures.sql
 psql -d baazigar11_dev -f 005_game_tables.sql
 psql -d baazigar11_dev -f 006_match_functions.sql
 psql -d baazigar11_dev -f 007_user_team_functions.sql
+psql -d baazigar11_dev -f 008_points_functions.sql
 ```
 
 ## Script reference
@@ -56,6 +72,7 @@ psql -d baazigar11_dev -f 007_user_team_functions.sql
 - `005_game_tables.sql` — tables: `teams`, `players`, `matches`, `match_players`, `user_teams`, `user_team_players`, `predictions`, `sync_logs`.
 - `006_match_functions.sql` — match and squad functions used by `GamingBackend.Modules.Cricket.Infrastructure`. Broken rules are raised as `GA400`, `GA404` or `GA409`, which the API returns as a clear message.
 - `007_user_team_functions.sql` — reads and saves a user's fantasy team, and refuses a save once the match has started.
+- `008_points_functions.sql` — saves player stats, toss and winner, works out all points from the stats, finalizes a match, and ranks its users.
 
 Point `gaming-backend/src/Api/GamingBackend.Api/appsettings.Development.json`'s `ConnectionStrings:Postgres`
 at this database — already defaults to the Docker container (port `5433`, `postgres`/`postgres`).

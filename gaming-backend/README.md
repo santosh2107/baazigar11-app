@@ -26,7 +26,7 @@ gaming-backend/
     Modules/Cricket/*.Application                    — match and team DTOs, MatchService, UserTeamService, FantasyTeamRules, ICricketDataProvider (mock)
     Modules/Cricket/*.Infrastructure                 — Dapper match and team repositories
   tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
-  tests/GamingBackend.Cricket.Tests/                 — match, squad and fantasy team rule tests
+  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team and result rule tests
 ```
 
 ## Local setup

@@ -1,6 +1,5 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { Card } from '../../components/Card';
@@ -11,56 +10,35 @@ import { MatchStatusBadge } from '../../components/MatchStatusBadge';
 import { StartCountdown } from '../../components/StartCountdown';
 import { fetchMatch, fetchMatchPlayers } from '../../api/matches';
 import { fetchMyTeam } from '../../api/teams';
+import { useMatchData } from '../../hooks/useMatchData';
 import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer, Team } from '../../types/cricket';
+import { formatPoints, formatTime, hasStarted } from '../../utils/points';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'MatchDetails'>;
 
 export function MatchDetailsScreen({ navigation, route }: Props) {
   const { matchId } = route.params;
-  const [match, setMatch] = useState<Match | null>(null);
-  const [players, setPlayers] = useState<MatchPlayer[]>([]);
-  const [hasTeam, setHasTeam] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const [loadedMatch, loadedPlayers, team] = await Promise.all([
+  const { data, failed, refreshing, load, refresh } = useMatchData(
+    useCallback(async () => {
+      const [match, players, team] = await Promise.all([
         fetchMatch(matchId),
         fetchMatchPlayers(matchId),
         fetchMyTeam(matchId),
       ]);
-      setMatch(loadedMatch);
-      setPlayers(loadedPlayers);
-      setHasTeam(team !== null);
-      setFailed(false);
-    } catch {
-      setFailed(true);
-    }
-  }, [matchId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
+      return { match, players, hasTeam: team !== null };
+    }, [matchId]),
   );
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
-
-  if (!match) {
+  if (!data) {
     return (
       <ScreenContainer edges={['bottom']}>
         {failed ? (
           <View style={styles.failed}>
             <EmptyState title="Couldn't load this match" description="Check your internet connection and try again." />
-            <Button title="Try again" onPress={handleRefresh} loading={refreshing} />
+            <Button title="Try again" onPress={refresh} loading={refreshing} />
           </View>
         ) : (
           <Loader label="Loading match…" />
@@ -69,11 +47,13 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
     );
   }
 
+  const { match, players, hasTeam } = data;
+
   return (
     <ScreenContainer edges={['bottom']}>
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[colors.primary]} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}>
         {failed && <Text style={styles.error}>Couldn't update this match. Pull down to retry.</Text>}
         <MatchSummary match={match} onStart={load} />
         {hasTeam ? (
@@ -86,11 +66,24 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
             onPress={() => navigation.navigate('TeamEditor', { matchId })}
           />
         ) : null}
+        {match.status !== 'Cancelled' && (
+          <Button
+            title="Leaderboard"
+            variant="secondary"
+            style={styles.action}
+            onPress={() => navigation.navigate('MatchLeaderboard', { matchId })}
+          />
+        )}
         {players.length === 0 ? (
           <EmptyState icon="👥" title="Players not announced yet" description="Check back closer to the start of the match." />
         ) : (
           [match.teamA, match.teamB].map((team) => (
-            <TeamPlayers key={team.id} team={team} players={players.filter((player) => player.teamId === team.id)} />
+            <TeamPlayers
+              key={team.id}
+              team={team}
+              players={players.filter((player) => player.teamId === team.id)}
+              showPoints={hasStarted(match)}
+            />
           ))
         )}
       </ScrollView>
@@ -127,21 +120,33 @@ function MatchSummary({ match, onStart }: { match: Match; onStart: () => void })
 
       <Text style={styles.detail}>🗓 {startTime}</Text>
       <Text style={styles.detail}>📍 {match.venue}</Text>
-      {match.status === 'Live' && (
-        <Text style={styles.detail}>
-          Last updated {new Date(match.updatedAtUtc).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-        </Text>
-      )}
+      <ResultLine label="Toss won by" match={match} teamId={match.tossWinnerId} none={match.noToss && 'No toss'} />
+      <ResultLine label="Match won by" match={match} teamId={match.winnerId} none={match.noWinner && 'No winner'} />
+      {match.status === 'Live' && <Text style={styles.detail}>Last updated {formatTime(match.updatedAtUtc)}</Text>}
     </Card>
   );
 }
 
-function TeamPlayers({ team, players }: { team: Team; players: MatchPlayer[] }) {
+interface ResultLineProps {
+  label: string;
+  match: Match;
+  teamId: number | null;
+  none: string | false;
+}
+
+/** Shows nothing until the admin has entered it. */
+function ResultLine({ label, match, teamId, none }: ResultLineProps) {
+  const winner = [match.teamA, match.teamB].find((team) => team.id === teamId);
+  if (!winner && !none) return null;
+  return <Text style={styles.detail}>{winner ? `${label} ${winner.name}` : none}</Text>;
+}
+
+function TeamPlayers({ team, players, showPoints }: { team: Team; players: MatchPlayer[]; showPoints: boolean }) {
   return (
     <Card style={styles.teamCard}>
       <View style={styles.row}>
         <Text style={styles.teamTitle}>{team.name}</Text>
-        <Text style={styles.format}>{players.length > 0 ? 'Credits' : ''}</Text>
+        <Text style={styles.format}>{players.length === 0 ? '' : showPoints ? 'Points' : 'Credits'}</Text>
       </View>
       {players.length === 0 && <Text style={styles.playerRole}>Players not announced yet</Text>}
       {players.map((player) => (
@@ -150,7 +155,9 @@ function TeamPlayers({ team, players }: { team: Team; players: MatchPlayer[] }) 
           <Text style={styles.playerName} numberOfLines={1}>
             {player.name}
           </Text>
-          <Text style={styles.playerCredits}>{player.credits.toFixed(1)}</Text>
+          <Text style={styles.playerNumber}>
+            {!showPoints ? player.credits.toFixed(1) : player.inPlayingXi ? formatPoints(player.points) : '–'}
+          </Text>
         </View>
       ))}
     </Card>
@@ -182,5 +189,5 @@ const styles = StyleSheet.create({
   },
   playerRole: { ...typography.label, color: colors.textMuted, minWidth: 48 },
   playerName: { ...typography.body, color: colors.text, flex: 1 },
-  playerCredits: { ...typography.bodyBold, color: colors.text },
+  playerNumber: { ...typography.bodyBold, color: colors.text },
 });

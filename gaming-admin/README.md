@@ -30,7 +30,7 @@ src/
 ## What's real vs. mock in Sprint 1
 
 - **Real**: login (`/api/auth/admin-login`), `GET /api/users/me`, Match Management
-  (`/api/admin/matches`: add, edit, cancel and set players).
+  (`/api/admin/matches`: add, edit, cancel, set players, enter stats and finalize).
 - **Mock, clearly labeled in-page**: Users table, Fantasy Contests, Predictions, Rewards,
   Notifications, Reports, Settings, Audit Logs — each ships with mock data or a "Sprint 2" stub
   and says so on screen.

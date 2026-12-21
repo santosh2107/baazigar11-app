@@ -26,6 +26,11 @@ const match: Match = {
   status: 'Upcoming',
   scoreSummary: null,
   venue: 'Mumbai',
+  tossWinnerId: null,
+  noToss: false,
+  winnerId: null,
+  noWinner: false,
+  isFinal: false,
   updatedAtUtc: '',
   squadsReady: true,
 };
@@ -37,6 +42,8 @@ const player = (id: number, values: Partial<MatchPlayer> = {}): MatchPlayer => (
   name: `P${id}`,
   role: ROLES[((id % 20) - 1) % 4],
   credits: 9,
+  inPlayingXi: null,
+  points: 0,
   ...values,
 });
 const range = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + i);

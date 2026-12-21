@@ -8,7 +8,9 @@ import { Card } from "../components/ui/Card";
 import { DataTable, type DataTableColumn } from "../components/ui/DataTable";
 import { ErrorBox } from "../components/ui/ErrorBox";
 import { Modal } from "../components/ui/Modal";
-import { apiErrors, matchApi, statusTone, useCanEditMatches, type AdminMatch, type Team } from "../lib/matches";
+import {
+  apiErrors, matchApi, statusLabel, statusTone, useCanEditMatches, type AdminMatch, type Team,
+} from "../lib/matches";
 
 export default function Matches() {
   const navigate = useNavigate();
@@ -33,7 +35,7 @@ export default function Matches() {
   const columns: DataTableColumn<AdminMatch>[] = [
     { key: "title", header: "Match", render: (row) => <Link to={`/matches/${row.id}`}>{row.title}</Link> },
     { key: "format", header: "Format" },
-    { key: "status", header: "Status", render: (row) => <Badge tone={statusTone(row.status)}>{row.status}</Badge> },
+    { key: "status", header: "Status", render: (row) => <Badge tone={statusTone(row.status)}>{statusLabel(row)}</Badge> },
     {
       key: "startTimeUtc",
       header: "Start time",

@@ -3,13 +3,14 @@ import { Link, useParams } from "react-router-dom";
 import { CancelMatchModal } from "../components/matches/CancelMatchModal";
 import { MatchForm } from "../components/matches/MatchForm";
 import { SquadEditor } from "../components/matches/SquadEditor";
+import { StatsEditor } from "../components/matches/StatsEditor";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ErrorBox } from "../components/ui/ErrorBox";
 import { Loader } from "../components/ui/Loader";
 import {
-  apiErrors, hasPassed, matchApi, setMatchStatus, statusTone, useCanEditMatches,
+  apiErrors, hasPassed, matchApi, setMatchStatus, statusLabel, statusTone, useCanEditMatches,
   type AdminMatch, type MatchInput, type MatchPlayer, type MatchStatus, type Team,
 } from "../lib/matches";
 
@@ -76,6 +77,13 @@ function Editor({ matchId }: { matchId: string }) {
     setDetailsSaved(true);
   };
 
+  /** Changing players can change points and "final", so both are loaded again. */
+  const reload = async () => {
+    const [loadedMatch, loadedPlayers] = await Promise.all([matchApi.get(matchId), matchApi.players(matchId)]);
+    setMatch(loadedMatch);
+    setPlayers(loadedPlayers);
+  };
+
   const readOnly = !canEdit || match.status === "Cancelled";
   const isOpen = match.status === "Upcoming" || match.status === "Live";
   const startsLater = !hasPassed(match.startTimeUtc);
@@ -84,8 +92,10 @@ function Editor({ matchId }: { matchId: string }) {
     Upcoming: match.squadsReady
       ? "Players are ready. Users can create teams until the match starts."
       : "Users can create teams once both sides have at least 11 players.",
-    Live: "The match has started, so teams and predictions are locked.",
-    Completed: "This match is finished.",
+    Live: "The match has started, so teams and predictions are locked. Enter the stats below.",
+    Completed: match.isFinal
+      ? "This match is finished and the points are final."
+      : "The points are not final. Check the stats, then press Finalize.",
     Cancelled: "Restore the match to change it.",
   }[match.status];
 
@@ -124,7 +134,7 @@ function Editor({ matchId }: { matchId: string }) {
       >
         <div className="match-page">
           <div className="match-facts">
-            <Badge tone={statusTone(match.status)}>{match.status}</Badge>
+            <Badge tone={statusTone(match.status)}>{statusLabel(match)}</Badge>
             <span>User teams: {match.userTeams}</span>
             <span>Predictions: {match.predictions}</span>
             <span className="match-note">{hint}</span>
@@ -137,12 +147,25 @@ function Editor({ matchId }: { matchId: string }) {
         </div>
       </Card>
 
+      {(match.status === "Live" || match.status === "Completed") && (
+        <StatsEditor
+          match={match}
+          players={players}
+          readOnly={readOnly}
+          onSaved={async (updated) => {
+            setPlayers(updated);
+            setMatch(await matchApi.get(matchId));
+          }}
+          onFinalized={setMatch}
+        />
+      )}
+
       <SquadEditor
         key={teamsKey(match)}
         match={match}
         players={players}
         readOnly={readOnly}
-        onSaved={() => void matchApi.get(matchId).then(setMatch, () => undefined)}
+        onSaved={() => void reload().catch(() => undefined)}
       />
 
       {cancelling && (

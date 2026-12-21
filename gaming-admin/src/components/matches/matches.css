@@ -145,3 +145,32 @@
   width: 100%;
   resize: vertical;
 }
+
+.stats-result {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 280px));
+  gap: 12px;
+}
+
+.stats-scroll {
+  overflow-x: auto;
+}
+
+.stats-table td:first-child {
+  min-width: 180px;
+}
+
+.stats-table th:not(:first-child),
+.stats-table td:not(:first-child) {
+  text-align: center;
+}
+
+.stats-table .input {
+  width: 56px;
+  text-align: center;
+}
+
+.stats-table .stats-points {
+  min-width: 64px;
+  font-weight: 700;
+}

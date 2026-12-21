@@ -29,7 +29,9 @@ SELECT
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_a_id) AS TeamAPlayers,
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_b_id) AS TeamBPlayers,
     (SELECT count(*)::INT FROM user_teams ut WHERE ut.match_id = m.id) AS UserTeams,
-    (SELECT count(*)::INT FROM predictions p WHERE p.match_id = m.id) AS Predictions
+    (SELECT count(*)::INT FROM predictions p WHERE p.match_id = m.id) AS Predictions,
+    m.no_toss                                   AS NoToss,
+    m.no_winner                                 AS NoWinner
 FROM matches m
 JOIN teams a ON a.id = m.team_a_id
 JOIN teams b ON b.id = m.team_b_id;
@@ -149,6 +151,11 @@ BEGIN
     ELSIF m.status = 'live' AND v_status = 'upcoming' AND (p_start_time <= now() OR fn_match_has_stats(m.id)) THEN
         RAISE EXCEPTION USING ERRCODE = 'GA400',
             MESSAGE = 'A live match can only go back to upcoming with a later start time, and before any stats are entered.';
+    END IF;
+
+    -- Restoring a match that already has stats must not reopen teams.
+    IF m.status = 'cancelled' AND fn_match_has_stats(m.id) THEN
+        v_status := 'live';
     END IF;
 
     IF p_start_time <> m.start_time THEN
@@ -274,6 +281,7 @@ BEGIN
     END IF;
 
     DELETE FROM match_players WHERE match_id = m.id AND NOT player_id = ANY (v_ids);
-    UPDATE matches SET updated_at = now() WHERE id = m.id;
+    -- A changed role can change points, for example being out for 0.
+    UPDATE matches SET updated_at = now(), is_final = is_final AND NOT sp_recalculate_match(m.id) WHERE id = m.id;
 END;
 $$ LANGUAGE plpgsql;

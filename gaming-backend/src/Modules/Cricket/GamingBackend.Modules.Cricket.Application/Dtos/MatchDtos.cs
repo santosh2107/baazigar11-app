@@ -32,6 +32,9 @@ public class GameMatchDto
     public string Venue { get; set; } = string.Empty;
     public long? TossWinnerId { get; set; }
     public long? WinnerId { get; set; }
+    /// <summary>The admin confirmed there was no toss or winner. A null id alone means "not entered yet".</summary>
+    public bool NoToss { get; set; }
+    public bool NoWinner { get; set; }
     public bool IsFinal { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
     /// <summary>True once both sides have enough players to pick a fantasy team from.</summary>

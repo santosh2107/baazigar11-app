@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   apiErrors, creditsProblem, matchApi, parseSquad, ROLES, sameName,
   type AdminMatch, type MatchPlayer, type PlayerRole, type Team,
 } from "../../lib/matches";
+import { useUnsavedWarning } from "../../lib/useUnsavedWarning";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { ErrorBox } from "../ui/ErrorBox";
@@ -49,12 +50,7 @@ export function SquadEditor({ match, players, readOnly, onSaved }: SquadEditorPr
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   const change = (next: Row[]) => {
     setRows(next);

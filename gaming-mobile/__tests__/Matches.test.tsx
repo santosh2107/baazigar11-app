@@ -24,6 +24,11 @@ const match = (status: MatchStatus, id = 1): Match => ({
   status,
   scoreSummary: null,
   venue: 'Mumbai',
+  tossWinnerId: null,
+  noToss: false,
+  winnerId: null,
+  noWinner: false,
+  isFinal: false,
   updatedAtUtc: new Date().toISOString(),
   squadsReady: false,
 });
@@ -82,15 +87,15 @@ test('Match Details says when players are not announced', async () => {
   expect(text()).toContain('Players not announced yet');
 });
 
-test('Match Details lists players with role and credits', async () => {
-  jest.mocked(fetchMatch).mockResolvedValue(match('Live'));
+test('Match Details lists players with role and credits before the start', async () => {
+  jest.mocked(fetchMatch).mockResolvedValue(match('Upcoming'));
   jest.mocked(fetchMatchPlayers).mockResolvedValue([
-    { playerId: 5, teamId: 1, name: 'Jasprit Bumrah', role: 'BOWL', credits: 10 },
+    { playerId: 5, teamId: 1, name: 'Jasprit Bumrah', role: 'BOWL', credits: 10, inPlayingXi: null, points: 0 },
   ]);
   await render(details);
   expect(text()).toContain('BOWL\nJasprit Bumrah\n10.0');
-  expect(text()).toContain('Last updated');
-  expect(text()).not.toContain('Starts in');
+  expect(text()).toContain('Starts in');
+  expect(text()).not.toContain('Last updated');
 });
 
 test('Match Details can retry after a failed load', async () => {

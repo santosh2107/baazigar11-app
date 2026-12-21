@@ -107,6 +107,8 @@ public class MatchRepository : IMatchRepository
         Venue = row.Venue,
         TossWinnerId = row.TossWinnerId,
         WinnerId = row.WinnerId,
+        NoToss = row.NoToss,
+        NoWinner = row.NoWinner,
         IsFinal = row.IsFinal,
         UpdatedAtUtc = row.UpdatedAtUtc,
         SquadsReady = row.TeamAPlayers >= MinPlayersPerTeam && row.TeamBPlayers >= MinPlayersPerTeam,
@@ -133,6 +135,8 @@ public class MatchRepository : IMatchRepository
         public string? ScoreSummary { get; set; }
         public long? TossWinnerId { get; set; }
         public long? WinnerId { get; set; }
+        public bool NoToss { get; set; }
+        public bool NoWinner { get; set; }
         public bool IsFinal { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
         public int TeamAPlayers { get; set; }

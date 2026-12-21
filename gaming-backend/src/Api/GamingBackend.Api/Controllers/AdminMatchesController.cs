@@ -17,10 +17,12 @@ public class AdminMatchesController : ControllerBase
     private const string Staff = $"{Editors},{RoleNames.SupportExecutive}";
 
     private readonly IMatchService _matchService;
+    private readonly IResultService _resultService;
 
-    public AdminMatchesController(IMatchService matchService)
+    public AdminMatchesController(IMatchService matchService, IResultService resultService)
     {
         _matchService = matchService;
+        _resultService = resultService;
     }
 
     [HttpGet("matches")]
@@ -68,5 +70,20 @@ public class AdminMatchesController : ControllerBase
         long matchId, [FromBody] SaveMatchPlayersRequest request)
     {
         return Ok(ApiResponse<List<AdminMatchPlayerDto>>.Ok(await _matchService.SaveMatchPlayersAsync(matchId, request)));
+    }
+
+    /// <summary>Saves player stats, toss and winner. Points and ranks update at once, marked "not final".</summary>
+    [HttpPut("matches/{matchId:long}/result")]
+    [Authorize(Roles = Editors)]
+    public async Task<ActionResult<ApiResponse<List<AdminMatchPlayerDto>>>> SaveResult(long matchId, [FromBody] SaveResultRequest request)
+    {
+        return Ok(ApiResponse<List<AdminMatchPlayerDto>>.Ok(await _resultService.SaveAsync(matchId, request)));
+    }
+
+    [HttpPost("matches/{matchId:long}/finalize")]
+    [Authorize(Roles = Editors)]
+    public async Task<ActionResult<ApiResponse<AdminMatchDto>>> FinalizeMatch(long matchId)
+    {
+        return Ok(ApiResponse<AdminMatchDto>.Ok(await _resultService.FinalizeAsync(matchId)));
     }
 }

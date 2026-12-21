@@ -23,6 +23,12 @@ export interface AdminMatch {
   status: MatchStatus;
   scoreSummary: string | null;
   venue: string;
+  /** Null means not entered yet, unless noToss or noWinner is set. */
+  tossWinnerId: number | null;
+  noToss: boolean;
+  winnerId: number | null;
+  noWinner: boolean;
+  isFinal: boolean;
   updatedAtUtc: string;
   squadsReady: boolean;
   teamAPlayers: number;
@@ -31,12 +37,38 @@ export interface AdminMatch {
   predictions: number;
 }
 
-export interface MatchPlayer {
+interface StatNumbers {
+  runs: number;
+  fours: number;
+  sixes: number;
+  isOut: boolean;
+  wickets: number;
+  catches: number;
+  stumpings: number;
+  runOuts: number;
+}
+
+export interface PlayerStats extends StatNumbers {
+  playerId: number;
+  played: boolean;
+}
+
+export interface MatchResultInput {
+  players: PlayerStats[];
+  tossWinnerId: number | null;
+  noToss: boolean;
+  winnerId: number | null;
+  noWinner: boolean;
+}
+
+export interface MatchPlayer extends StatNumbers {
   playerId: number;
   teamId: number;
   name: string;
   role: PlayerRole;
   credits: number;
+  inPlayingXi: boolean | null;
+  points: number;
   pickedBy: number;
 }
 
@@ -70,6 +102,10 @@ export const matchApi = {
   update: (id: number, input: MatchInput) => data<AdminMatch>(apiClient.put(`/api/admin/matches/${id}`, input)),
   savePlayers: (id: number, players: SquadPlayer[]) =>
     data<MatchPlayer[]>(apiClient.put(`/api/admin/matches/${id}/players`, { players })),
+  /** Players left out of the list keep their saved stats. */
+  saveResult: (id: number, input: MatchResultInput) =>
+    data<MatchPlayer[]>(apiClient.put(`/api/admin/matches/${id}/result`, input)),
+  finalize: (id: number) => data<AdminMatch>(apiClient.post(`/api/admin/matches/${id}/finalize`)),
 };
 
 /** Changes only the status, keeping every other saved detail as it is. */
@@ -99,6 +135,9 @@ export function useCanEditMatches() {
 
 export const statusTone = (status: MatchStatus) =>
   status === "Live" ? "danger" : status === "Upcoming" ? "warning" : "neutral";
+
+export const statusLabel = (match: AdminMatch) =>
+  match.status === "Completed" && !match.isFinal ? "Completed, not final" : match.status;
 
 /** ISO time to the value of a datetime-local input, in this computer's time zone. */
 export function toLocalInput(iso: string) {

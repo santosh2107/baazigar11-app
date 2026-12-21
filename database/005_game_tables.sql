@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS matches (
     score_text      VARCHAR(150) NULL,
     toss_winner_id  BIGINT NULL,
     winner_id       BIGINT NULL,
+    no_toss         BOOLEAN NOT NULL DEFAULT FALSE, -- admin confirmed there was none; NULL winner alone = not entered
+    no_winner       BOOLEAN NOT NULL DEFAULT FALSE,
     is_final        BOOLEAN NOT NULL DEFAULT FALSE,
     auto_sync       BOOLEAN NOT NULL DEFAULT TRUE, -- off = the cricket API must not overwrite this match
     api_id          VARCHAR(50) NULL UNIQUE,
@@ -38,7 +40,9 @@ CREATE TABLE IF NOT EXISTS matches (
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT ck_matches_two_teams CHECK (team_a_id <> team_b_id),
     CONSTRAINT ck_matches_toss_winner CHECK (toss_winner_id IN (team_a_id, team_b_id)),
-    CONSTRAINT ck_matches_winner CHECK (winner_id IN (team_a_id, team_b_id))
+    CONSTRAINT ck_matches_winner CHECK (winner_id IN (team_a_id, team_b_id)),
+    CONSTRAINT ck_matches_no_toss CHECK (NOT no_toss OR toss_winner_id IS NULL),
+    CONSTRAINT ck_matches_no_winner CHECK (NOT no_winner OR winner_id IS NULL)
 );
 -- The same two teams can't start two matches at the same moment, whichever is listed first.
 CREATE UNIQUE INDEX IF NOT EXISTS uq_matches_teams_start
