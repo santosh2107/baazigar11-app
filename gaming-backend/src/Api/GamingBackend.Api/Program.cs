@@ -1,8 +1,8 @@
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using GamingBackend.Api.Hubs;
-using GamingBackend.Modules.Cricket.Application;
-using GamingBackend.Modules.Cricket.Application.Fixtures;
+using GamingBackend.Modules.Cricket.Infrastructure;
 using GamingBackend.Modules.Identity.Infrastructure;
 using GamingBackend.Shared.Common;
 using GamingBackend.Shared.Infrastructure;
@@ -27,20 +27,28 @@ builder.Host.UseSerilog();
 // ---------- Centralized config sections ----------
 var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
 
+// Enums travel as words ("Live"), never as numbers.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+
 // ---------- Consistent API responses for model validation failures ----------
+// Must stay after AddControllers, which otherwise replaces it with the framework's own format.
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
     {
-        var errors = context.ModelState
-            .Where(kvp => kvp.Value?.Errors.Count > 0)
-            .SelectMany(kvp => kvp.Value!.Errors.Select(e => $"{kvp.Key}: {e.ErrorMessage}"))
+        var invalid = context.ModelState.Where(kvp => kvp.Value?.Errors.Count > 0).ToList();
+        // Keys starting with "$" are JSON that couldn't be read. Its raw message is only useful to developers.
+        var unreadable = invalid.Where(kvp => kvp.Key.StartsWith('$')).ToList();
+        var errors = (unreadable.Count > 0
+                ? unreadable.Select(kvp => $"{kvp.Key.TrimStart('$', '.')}: this value isn't valid.")
+                : invalid.SelectMany(kvp => kvp.Value!.Errors.Select(e => e.ErrorMessage)))
+            .Distinct()
             .ToList();
-        return new BadRequestObjectResult(ApiResponse.Fail("Validation failed.", errors));
+        return new BadRequestObjectResult(ApiResponse.Fail(string.Join(" ", errors), errors));
     };
 });
 
-builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -73,8 +81,8 @@ builder.Services.AddSharedInfrastructure(builder.Configuration);
 // ---------- Identity module (auth, users, roles) ----------
 builder.Services.AddIdentityModule(builder.Configuration);
 
-// ---------- Cricket integration layer (mock provider for Sprint 1) ----------
-builder.Services.AddSingleton<ICricketDataProvider, MockCricketDataProvider>();
+// ---------- Cricket module (matches, squads, data provider) ----------
+builder.Services.AddCricketModule();
 
 // ---------- JWT authentication ----------
 var jwtSecret = builder.Configuration["Jwt:SecretKey"]

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   FlatList,
   RefreshControl,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { MatchCard } from '../../components/MatchCard';
 import { EmptyState } from '../../components/EmptyState';
@@ -14,6 +16,7 @@ import { Loader } from '../../components/Loader';
 import { colors } from '../../theme/colors';
 import { radii, spacing, typography } from '../../theme/spacing';
 import { fetchMatches } from '../../api/matches';
+import type { MainStackParamList } from '../../navigation/MainNavigator';
 import type { Match, MatchStatus } from '../../types/cricket';
 import { useAuthStore } from '../../store/authStore';
 
@@ -22,27 +25,45 @@ const STATUS_FILTERS: MatchStatus[] = ['Upcoming', 'Live', 'Completed'];
 
 export function HomeScreen() {
   const profile = useAuthStore((s) => s.profile);
+  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
   const [topTab, setTopTab] = useState<TopTab>('Fantasy');
-  const [statusFilter, setStatusFilter] = useState<MatchStatus>('Live');
+  const [statusFilter, setStatusFilter] = useState<MatchStatus>('Upcoming');
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const latestRequest = useRef(0);
+
   const loadMatches = useCallback(async (status: MatchStatus) => {
+    // A slow answer for a tab the user has already left must not replace the current list.
+    const request = ++latestRequest.current;
     try {
-      setErrorMessage(null);
       const result = await fetchMatches(status);
+      if (request !== latestRequest.current) return;
       setMatches(result);
+      setErrorMessage(null);
     } catch {
+      if (request !== latestRequest.current) return;
       setErrorMessage("Couldn't load matches. Pull down to retry.");
     }
+    setLoading(false);
   }, []);
 
-  useEffect(() => {
+  // Runs for a new filter, and again whenever the user comes back to this screen.
+  useFocusEffect(
+    useCallback(() => {
+      loadMatches(statusFilter);
+    }, [statusFilter, loadMatches]),
+  );
+
+  const handleFilter = (status: MatchStatus) => {
+    if (status === statusFilter) return;
+    setMatches([]);
+    setErrorMessage(null);
     setLoading(true);
-    loadMatches(statusFilter).finally(() => setLoading(false));
-  }, [statusFilter, loadMatches]);
+    setStatusFilter(status);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -71,7 +92,7 @@ export function HomeScreen() {
 
       <FlatList
         data={matches}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[colors.primary]} />}
         ListHeaderComponent={
@@ -88,7 +109,7 @@ export function HomeScreen() {
                 <TouchableOpacity
                   key={status}
                   style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
-                  onPress={() => setStatusFilter(status)}>
+                  onPress={() => handleFilter(status)}>
                   <Text style={[styles.filterChipText, statusFilter === status && styles.filterChipTextActive]}>
                     {status}
                   </Text>
@@ -99,11 +120,13 @@ export function HomeScreen() {
             {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
           </>
         }
-        renderItem={({ item }) => <MatchCard match={item} />}
+        renderItem={({ item }) => (
+          <MatchCard match={item} onPress={() => navigation.navigate('MatchDetails', { matchId: item.id })} />
+        )}
         ListEmptyComponent={
           loading ? (
             <Loader label="Loading matches…" />
-          ) : (
+          ) : errorMessage ? undefined : (
             <EmptyState title={`No ${statusFilter.toLowerCase()} matches`} description="Check back soon for more cricket action." />
           )
         }

@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Card } from './Card';
-import { Badge } from './Badge';
+import { MatchStatusBadge } from './MatchStatusBadge';
 import { colors } from '../theme/colors';
 import { spacing, typography } from '../theme/spacing';
 import type { Match } from '../types/cricket';
@@ -15,45 +15,46 @@ function TeamBadge({ shortName }: { shortName: string }) {
   );
 }
 
-export function MatchCard({ match }: { match: Match }) {
+export function MatchCard({ match, onPress }: { match: Match; onPress: () => void }) {
   const countdown = useCountdown(match.startTimeUtc);
-  const statusTone = match.status === 'Live' ? 'danger' : match.status === 'Upcoming' ? 'warning' : 'neutral';
 
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.format}>{match.format}</Text>
-        <Badge tone={statusTone}>{match.status === 'Live' ? '● LIVE' : match.status}</Badge>
-      </View>
-
-      <Text style={styles.title} numberOfLines={1}>
-        {match.title}
-      </Text>
-
-      <View style={styles.teamsRow}>
-        <View style={styles.teamColumn}>
-          <TeamBadge shortName={match.teamA.shortName} />
-          <Text style={styles.teamName}>{match.teamA.shortName}</Text>
+    <TouchableOpacity activeOpacity={0.8} onPress={onPress} accessibilityRole="button">
+      <Card style={styles.card}>
+        <View style={styles.header}>
+          <Text style={styles.format}>{match.format}</Text>
+          <MatchStatusBadge status={match.status} />
         </View>
-        <Text style={styles.vs}>vs</Text>
-        <View style={styles.teamColumn}>
-          <TeamBadge shortName={match.teamB.shortName} />
-          <Text style={styles.teamName}>{match.teamB.shortName}</Text>
-        </View>
-      </View>
 
-      {match.scoreSummary ? (
-        <Text style={styles.score} numberOfLines={1}>
-          {match.scoreSummary}
+        <Text style={styles.title} numberOfLines={1}>
+          {match.title}
         </Text>
-      ) : match.status === 'Upcoming' ? (
-        <Text style={styles.countdown}>Starts in {countdown}</Text>
-      ) : null}
 
-      <Text style={styles.venue} numberOfLines={1}>
-        📍 {match.venue}
-      </Text>
-    </Card>
+        <View style={styles.teamsRow}>
+          <View style={styles.teamColumn}>
+            <TeamBadge shortName={match.teamA.shortName} />
+            <Text style={styles.teamName}>{match.teamA.shortName}</Text>
+          </View>
+          <Text style={styles.vs}>vs</Text>
+          <View style={styles.teamColumn}>
+            <TeamBadge shortName={match.teamB.shortName} />
+            <Text style={styles.teamName}>{match.teamB.shortName}</Text>
+          </View>
+        </View>
+
+        {match.scoreSummary ? (
+          <Text style={styles.score} numberOfLines={1}>
+            {match.scoreSummary}
+          </Text>
+        ) : match.status === 'Upcoming' ? (
+          <Text style={styles.countdown}>{countdown === 'now' ? 'Starting now' : `Starts in ${countdown}`}</Text>
+        ) : null}
+
+        <Text style={styles.venue} numberOfLines={1}>
+          📍 {match.venue}
+        </Text>
+      </Card>
+    </TouchableOpacity>
   );
 }
 

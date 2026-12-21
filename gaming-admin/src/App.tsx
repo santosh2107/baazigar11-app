@@ -6,6 +6,7 @@ import Dashboard from "./pages/Dashboard";
 import Users from "./pages/Users";
 import Roles from "./pages/Roles";
 import Matches from "./pages/Matches";
+import MatchEditor from "./pages/MatchEditor";
 import FantasyContests from "./pages/FantasyContests";
 import Predictions from "./pages/Predictions";
 import Rewards from "./pages/Rewards";
@@ -25,6 +26,7 @@ function App() {
           <Route path="/users" element={<Users />} />
           <Route path="/roles" element={<Roles />} />
           <Route path="/matches" element={<Matches />} />
+          <Route path="/matches/:matchId" element={<MatchEditor />} />
           <Route path="/fantasy-contests" element={<FantasyContests />} />
           <Route path="/predictions" element={<Predictions />} />
           <Route path="/rewards" element={<Rewards />} />

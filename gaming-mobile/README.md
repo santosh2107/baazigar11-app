@@ -8,8 +8,8 @@ tabs, plus Notifications / Settings / Help & Support screens off the Profile men
 `http://10.0.2.2:5000`, which reaches a backend running on your host machine from the Android
 emulator. Use your machine's LAN IP instead for a physical device.
 
-**What's real vs. mock**: auth (request-otp / verify-otp / refresh / logout) and the Home screen's
-match list hit the real backend. My Games, History, Rewards and Notifications are empty-state /
+**What's real vs. mock**: auth (request-otp / verify-otp / refresh / logout) and the Home and
+Match Details screens hit the real backend. My Games, History, Rewards and Notifications are empty-state /
 mock placeholders — each says so in a code comment — because the fantasy/prediction/rewards engines
 ship in Sprint 2.
 

@@ -23,8 +23,10 @@ gaming-backend/
     Modules/Identity/*.Domain                        — User, Role, RefreshToken entities
     Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService
     Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup
-    Modules/Cricket/*.Application                    — ICricketDataProvider + MockCricketDataProvider (mock fixtures)
+    Modules/Cricket/*.Application                    — match DTOs, MatchService, ICricketDataProvider (mock)
+    Modules/Cricket/*.Infrastructure                 — Dapper match repository
   tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
+  tests/GamingBackend.Cricket.Tests/                 — match and squad validation tests
 ```
 
 ## Local setup
@@ -70,7 +72,7 @@ Admin panel staff (SuperAdmin / GameManager / SupportExecutive) use
 - Several transitive NuGet packages resolved to `11.0.x` (targeting a future TFM) and only build on
   net8.0 via their `netstandard2.0` fallback — you'll see `TargetFramework` warnings during build.
   They don't affect correctness today; pin them explicitly once you're ready to standardize.
-- `ICricketDataProvider` is backed by `MockCricketDataProvider` — swap in an EntitySport/Roanuz
+- Matches come from PostgreSQL. `ICricketDataProvider` is still the mock and isn't used yet — swap in an EntitySport/Roanuz
   implementation before any gaming module ships for real.
 - `IOtpService`'s dev provider returns the OTP in the API response — replace with a real SMS
   gateway and drop that field before any non-dev deployment.
