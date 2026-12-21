@@ -57,7 +57,7 @@ export function OtpVerificationScreen({ route }: Props) {
   };
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer style={styles.container} keyboardAware>
       <View>
         <Text style={styles.title}>Verify your number</Text>
         <Text style={styles.subtitle}>We've sent a code to +91 {mobileNumber}</Text>
