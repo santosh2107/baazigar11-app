@@ -6,9 +6,9 @@ import { colors } from '../theme/colors';
 import { radii, spacing, typography } from '../theme/spacing';
 import type { Leaderboard, LeaderboardRow } from '../types/cricket';
 import { formatPoints } from '../utils/points';
-import { Button } from './Button';
 import { Card } from './Card';
 import { EmptyState } from './EmptyState';
+import { LoadFailed } from './LoadFailed';
 import { Loader } from './Loader';
 import { MatchStatusBadge } from './MatchStatusBadge';
 import { PointsNote } from './PointsNote';
@@ -22,10 +22,7 @@ export function LeaderboardView({ matchId }: { matchId: number }) {
 
   if (!data) {
     return failed ? (
-      <View style={styles.failed}>
-        <EmptyState title="Couldn't load the leaderboard" description="Check your internet connection and try again." />
-        <Button title="Try again" onPress={refresh} loading={refreshing} />
-      </View>
+      <LoadFailed title="Couldn't load the leaderboard" onRetry={refresh} retrying={refreshing} />
     ) : (
       <Loader label="Loading leaderboard…" />
     );
@@ -60,7 +57,9 @@ export function LeaderboardView({ matchId }: { matchId: number }) {
           </Card>
         </>
       }
-      renderItem={({ item, index }) => <Row row={item} isBelowTop={index > 0 && index === rows.length - 1 && joined > rows.length && item.isMe} />}
+      renderItem={({ item, index }) => (
+        <Row row={item} isBelowTop={index > 0 && index === rows.length - 1 && joined > rows.length && item.isMe} />
+      )}
       ListEmptyComponent={<EmptyState icon="🏆" {...emptyText(data)} />}
     />
   );
@@ -86,7 +85,6 @@ function Row({ row, isBelowTop }: { row: LeaderboardRow; isBelowTop: boolean }) 
 
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  failed: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   error: { ...typography.caption, color: colors.danger, marginBottom: spacing.sm },
   summary: { marginBottom: spacing.md },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },

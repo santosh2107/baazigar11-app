@@ -28,19 +28,19 @@ public class AdminMatchesController : ControllerBase
     [HttpGet("matches")]
     public async Task<ActionResult<ApiResponse<List<AdminMatchDto>>>> GetMatches()
     {
-        return Ok(ApiResponse<List<AdminMatchDto>>.Ok(await _matchService.GetMatchesAsync(null)));
+        return Ok(ApiResponse<List<AdminMatchDto>>.Ok(await _matchService.GetAdminMatchesAsync()));
     }
 
     [HttpGet("matches/{matchId:long}")]
     public async Task<ActionResult<ApiResponse<AdminMatchDto>>> GetMatch(long matchId)
     {
-        return Ok(ApiResponse<AdminMatchDto>.Ok(await _matchService.GetMatchAsync(matchId)));
+        return Ok(ApiResponse<AdminMatchDto>.Ok(await _matchService.GetAdminMatchAsync(matchId)));
     }
 
     [HttpGet("matches/{matchId:long}/players")]
     public async Task<ActionResult<ApiResponse<List<AdminMatchPlayerDto>>>> GetMatchPlayers(long matchId)
     {
-        return Ok(ApiResponse<List<AdminMatchPlayerDto>>.Ok(await _matchService.GetMatchPlayersAsync(matchId)));
+        return Ok(ApiResponse<List<AdminMatchPlayerDto>>.Ok(await _matchService.GetAdminMatchPlayersAsync(matchId)));
     }
 
     [HttpGet("teams")]

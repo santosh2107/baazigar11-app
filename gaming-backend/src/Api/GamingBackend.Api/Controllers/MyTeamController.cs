@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using GamingBackend.Api.Extensions;
 using GamingBackend.Modules.Cricket.Application.Dtos;
 using GamingBackend.Modules.Cricket.Application.Services;
 using GamingBackend.Shared.Common;
@@ -21,19 +21,17 @@ public class MyTeamController : ControllerBase
         _userTeamService = userTeamService;
     }
 
-    private long UserId => long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")!);
-
     /// <summary>Data is null when the player has no team for this match.</summary>
     [HttpGet]
     public async Task<ActionResult<ApiResponse<UserTeamDto?>>> Get(long matchId)
     {
-        return Ok(ApiResponse<UserTeamDto?>.Ok(await _userTeamService.GetAsync(UserId, matchId)));
+        return Ok(ApiResponse<UserTeamDto?>.Ok(await _userTeamService.GetAsync(User.GetUserId(), matchId)));
     }
 
     /// <summary>Creates the team, or replaces the one already saved.</summary>
     [HttpPut]
     public async Task<ActionResult<ApiResponse<UserTeamDto>>> Save(long matchId, [FromBody] SaveUserTeamRequest request)
     {
-        return Ok(ApiResponse<UserTeamDto>.Ok(await _userTeamService.SaveAsync(UserId, matchId, request)));
+        return Ok(ApiResponse<UserTeamDto>.Ok(await _userTeamService.SaveAsync(User.GetUserId(), matchId, request)));
     }
 }

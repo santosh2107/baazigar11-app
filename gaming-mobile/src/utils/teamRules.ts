@@ -1,4 +1,4 @@
-import type { Match, MatchPlayer, PlayerRole } from '../types/cricket';
+import type { Match, MatchPlayer, PlayerRole, Team } from '../types/cricket';
 
 // The same rules as FantasyTeamRules.cs. The server checks them again on every save.
 export const TEAM_SIZE = 11;
@@ -12,6 +12,9 @@ export const ROLE_NAMES: Record<PlayerRole, string> = {
   AR: 'all-rounder',
   BOWL: 'bowler',
 };
+
+export const teamOf = (player: MatchPlayer, { teamA, teamB }: Match): Team =>
+  player.teamId === teamA.id ? teamA : teamB;
 
 export const totalCredits = (players: MatchPlayer[]) => players.reduce((sum, player) => sum + player.credits, 0);
 

@@ -16,12 +16,14 @@ public class MatchServiceTests
 
     public MatchServiceTests()
     {
-        _repository.Setup(r => r.GetMatchAsync(7)).ReturnsAsync(new AdminMatchDto
+        var match = new AdminMatchDto
         {
             Id = 7,
             TeamA = new MatchTeamDto { Id = India, Name = "India", ShortName = "IND" },
             TeamB = new MatchTeamDto { Id = Australia, Name = "Australia", ShortName = "AUS" }
-        });
+        };
+        _repository.Setup(r => r.GetMatchAsync(7)).ReturnsAsync(match);
+        _repository.Setup(r => r.GetAdminMatchAsync(7)).ReturnsAsync(match);
         _service = new MatchService(_repository.Object);
     }
 
@@ -69,6 +71,8 @@ public class MatchServiceTests
     {
         await Assert.ThrowsAsync<NotFoundException>(() => _service.GetMatchAsync(99));
         await Assert.ThrowsAsync<NotFoundException>(() => _service.GetMatchPlayersAsync(99));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.GetAdminMatchAsync(99));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.GetAdminMatchPlayersAsync(99));
     }
 
     [Fact]

@@ -13,5 +13,4 @@ export function multiplier(playerId: number, team: UserTeam): number {
 
 export const formatPoints = (points: number) => (Number.isInteger(points) ? String(points) : points.toFixed(1));
 
-export const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export const formatTime = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });

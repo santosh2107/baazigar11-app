@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GamingBackend.Shared.Common.Validation;
 
 namespace GamingBackend.Modules.Cricket.Application.Dtos;
 
@@ -126,6 +127,6 @@ public class SquadPlayerInput
 
 public class SaveMatchPlayersRequest
 {
-    [Required]
+    [Required, NoEmptyEntries(ErrorMessage = "The player list has an empty entry.")]
     public List<SquadPlayerInput> Players { get; set; } = new();
 }

@@ -29,8 +29,11 @@ docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/008_points_functions.sql
 ```
 
+When `006`, `007` or `008` change, run all three again. They only create functions and views, so repeating them is safe
+and no data is lost.
+
 If `005_game_tables.sql` was already run before `008` existed, don't run it again. Add its two newer columns,
-then run `006`, `007` and `008`, which are safe to repeat:
+then run `006`, `007` and `008`:
 
 ```sql
 ALTER TABLE matches

@@ -4,6 +4,7 @@ using GamingBackend.Shared.Common;
 using GamingBackend.Shared.Common.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace GamingBackend.Shared.Infrastructure.Middleware;
 
@@ -42,6 +43,9 @@ public class ExceptionHandlingMiddleware
             UnauthorizedAppException => (HttpStatusCode.Unauthorized, ApiResponse.Fail(exception.Message)),
             ForbiddenAppException => (HttpStatusCode.Forbidden, ApiResponse.Fail(exception.Message)),
             ConflictException => (HttpStatusCode.Conflict, ApiResponse.Fail(exception.Message)),
+            // PostgreSQL can't store some invisible characters, such as \0. The text always comes from the request.
+            PostgresException { SqlState: PostgresErrorCodes.CharacterNotInRepertoire or PostgresErrorCodes.UntranslatableCharacter } =>
+                (HttpStatusCode.BadRequest, ApiResponse.Fail("The text has a character that can't be saved.")),
             _ => (HttpStatusCode.InternalServerError, ApiResponse.Fail("An unexpected error occurred."))
         };
 

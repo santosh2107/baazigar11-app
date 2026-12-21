@@ -4,13 +4,6 @@ using GamingBackend.Shared.Common.Exceptions;
 
 namespace GamingBackend.Modules.Cricket.Application.Services;
 
-public interface IResultService
-{
-    Task<List<AdminMatchPlayerDto>> SaveAsync(long matchId, SaveResultRequest request);
-    Task<AdminMatchDto> FinalizeAsync(long matchId);
-    Task<LeaderboardDto> GetLeaderboardAsync(long matchId, long userId);
-}
-
 /// <summary>Checks typed stats. The points themselves are worked out in database/008_points_functions.sql.</summary>
 public class ResultService : IResultService
 {
@@ -42,13 +35,13 @@ public class ResultService : IResultService
         if (problems.Count > 0) throw new ValidationAppException("Some stats need fixing. Nothing was saved.", problems);
 
         await _results.SaveAsync(matchId, request);
-        return await _matches.GetMatchPlayersAsync(matchId);
+        return await _matches.GetAdminMatchPlayersAsync(matchId);
     }
 
     public async Task<AdminMatchDto> FinalizeAsync(long matchId)
     {
         await _results.FinalizeAsync(matchId);
-        return await _matches.GetMatchAsync(matchId);
+        return await _matches.GetAdminMatchAsync(matchId);
     }
 
     public async Task<LeaderboardDto> GetLeaderboardAsync(long matchId, long userId)

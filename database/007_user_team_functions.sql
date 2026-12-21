@@ -32,7 +32,8 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'GA404', MESSAGE = 'Match not found.';
     ELSIF v_status <> 'upcoming' THEN
         RAISE EXCEPTION USING ERRCODE = 'GA409', MESSAGE = 'This match is no longer open, so teams are locked.';
-    ELSIF (SELECT count(*) FROM match_players WHERE match_id = p_match_id AND player_id = ANY (p_player_ids)) <> cardinality(p_player_ids) THEN
+    ELSIF (SELECT count(*) FROM match_players WHERE match_id = p_match_id AND player_id = ANY (p_player_ids))
+          <> cardinality(p_player_ids) THEN
         RAISE EXCEPTION USING ERRCODE = 'GA409', MESSAGE = 'The players of this match just changed. Check your team and save again.';
     END IF;
 

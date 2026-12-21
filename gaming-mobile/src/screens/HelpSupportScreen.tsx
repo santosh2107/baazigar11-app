@@ -6,9 +6,15 @@ import { colors } from '../theme/colors';
 import { spacing, typography } from '../theme/spacing';
 
 const FAQS = [
-  { q: 'Is this app real-money gambling?', a: 'No. Baazigar11 is free-to-play and uses non-redeemable virtual points only.' },
+  {
+    q: 'Is this app real-money gambling?',
+    a: 'No. Baazigar11 is free-to-play and uses non-redeemable virtual points only.',
+  },
   { q: 'How do I verify my mobile number?', a: 'Enter your number on the login screen and verify the OTP sent to it.' },
-  { q: 'I didn’t receive an OTP, what do I do?', a: 'Tap "Resend OTP" on the verification screen, or contact support below.' },
+  {
+    q: 'I didn’t receive an OTP, what do I do?',
+    a: 'Tap "Resend OTP" on the verification screen, or contact support below.',
+  },
 ];
 
 export function HelpSupportScreen() {
@@ -19,7 +25,10 @@ export function HelpSupportScreen() {
       <Card>
         {FAQS.map((item) => (
           <Text key={item.q} style={styles.faqBlock}>
-            <Text style={styles.faqQuestion}>{item.q}{'\n'}</Text>
+            <Text style={styles.faqQuestion}>
+              {item.q}
+              {'\n'}
+            </Text>
             <Text style={styles.faqAnswer}>{item.a}</Text>
           </Text>
         ))}

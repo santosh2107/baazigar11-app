@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { colors } from '../../theme/colors';
 import { radii, spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer } from '../../types/cricket';
-import { ROLES } from '../../utils/teamRules';
+import { ROLES, teamOf } from '../../utils/teamRules';
 
 interface Props {
   match: Match;
@@ -28,9 +28,7 @@ export function ChooseCaptains({ match, chosen, captainId, viceCaptainId, disabl
             <Text style={styles.playerName} numberOfLines={1}>
               {player.name}
             </Text>
-            <Text style={styles.playerTeam}>
-              {`${player.teamId === match.teamA.id ? match.teamA.shortName : match.teamB.shortName} · ${player.role}`}
-            </Text>
+            <Text style={styles.playerTeam}>{`${teamOf(player, match).shortName} · ${player.role}`}</Text>
           </View>
           <Pick
             label="C"

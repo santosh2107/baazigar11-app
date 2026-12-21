@@ -5,7 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { fetchMatch, fetchMatchPlayers } from '../../api/matches';
 import { fetchMyTeam, saveMyTeam } from '../../api/teams';
 import { Button } from '../../components/Button';
-import { EmptyState } from '../../components/EmptyState';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { StartCountdown } from '../../components/StartCountdown';
@@ -152,14 +152,7 @@ export function TeamEditorScreen({ navigation, route }: Props) {
   if (!match || failed) {
     return (
       <ScreenContainer edges={['bottom']}>
-        {failed ? (
-          <View style={styles.failed}>
-            <EmptyState title="Couldn't load the players" description="Check your internet connection and try again." />
-            <Button title="Try again" onPress={load} />
-          </View>
-        ) : (
-          <Loader label="Loading players…" />
-        )}
+        {failed ? <LoadFailed title="Couldn't load the players" onRetry={load} /> : <Loader label="Loading players…" />}
       </ScreenContainer>
     );
   }
@@ -193,7 +186,9 @@ export function TeamEditorScreen({ navigation, route }: Props) {
       <View style={styles.footer}>
         {locked ? (
           <Text style={styles.error}>
-            {match.status === 'Cancelled' ? 'This match was cancelled.' : 'This match has started, so teams are locked.'}
+            {match.status === 'Cancelled'
+              ? 'This match was cancelled.'
+              : 'This match has started, so teams are locked.'}
           </Text>
         ) : (
           <>
@@ -212,7 +207,6 @@ export function TeamEditorScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  failed: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   footer: {
     padding: spacing.md,
     gap: spacing.sm,

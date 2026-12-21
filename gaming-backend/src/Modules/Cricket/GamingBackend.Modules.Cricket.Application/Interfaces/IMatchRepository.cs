@@ -4,9 +4,15 @@ namespace GamingBackend.Modules.Cricket.Application.Interfaces;
 
 public interface IMatchRepository
 {
-    Task<List<AdminMatchDto>> GetMatchesAsync(MatchStatus? status, int limit);
-    Task<AdminMatchDto?> GetMatchAsync(long matchId);
-    Task<List<AdminMatchPlayerDto>> GetMatchPlayersAsync(long matchId);
+    Task<List<GameMatchDto>> GetMatchesAsync(MatchStatus? status, int limit);
+    Task<GameMatchDto?> GetMatchAsync(long matchId);
+    Task<List<MatchPlayerDto>> GetMatchPlayersAsync(long matchId);
+
+    // The same for the admin site, with counts that are slow in a big match.
+    Task<List<AdminMatchDto>> GetAdminMatchesAsync(int limit);
+    Task<AdminMatchDto?> GetAdminMatchAsync(long matchId);
+    Task<List<AdminMatchPlayerDto>> GetAdminMatchPlayersAsync(long matchId);
+
     Task<List<MatchTeamDto>> GetTeamsAsync();
     Task<long> CreateMatchAsync(CreateMatchRequest request);
     Task UpdateMatchAsync(long matchId, UpdateMatchRequest request);

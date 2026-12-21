@@ -7,6 +7,7 @@ import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
 import { MatchStatusBadge } from '../../components/MatchStatusBadge';
 import { PointsNote } from '../../components/PointsNote';
@@ -18,7 +19,7 @@ import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
 import type { PlayerRole } from '../../types/cricket';
 import { formatPoints, hasStarted, multiplier } from '../../utils/points';
-import { ROLES, totalCredits } from '../../utils/teamRules';
+import { ROLES, teamOf, totalCredits } from '../../utils/teamRules';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'MyTeam'>;
 
@@ -46,10 +47,7 @@ export function MyTeamScreen({ navigation, route }: Props) {
     return (
       <ScreenContainer edges={['bottom']}>
         {failed ? (
-          <View style={styles.failed}>
-            <EmptyState title="Couldn't load your team" description="Check your internet connection and try again." />
-            <Button title="Try again" onPress={refresh} loading={refreshing} />
-          </View>
+          <LoadFailed title="Couldn't load your team" onRetry={refresh} retrying={refreshing} />
         ) : (
           <Loader label="Loading your team…" />
         )}
@@ -76,7 +74,9 @@ export function MyTeamScreen({ navigation, route }: Props) {
           {isOpen ? (
             <StartCountdown startTimeUtc={match.startTimeUtc} onEnd={load} style={styles.countdown} />
           ) : (
-            <Text style={styles.detail}>{match.status === 'Cancelled' ? 'No points are given.' : 'Your team is locked.'}</Text>
+            <Text style={styles.detail}>
+              {match.status === 'Cancelled' ? 'No points are given.' : 'Your team is locked.'}
+            </Text>
           )}
           {team && showPoints && (
             <>
@@ -100,9 +100,7 @@ export function MyTeamScreen({ navigation, route }: Props) {
                   </Text>
                   {player.playerId === team?.captainId && <Badge tone="success">C 2x</Badge>}
                   {player.playerId === team?.viceCaptainId && <Badge tone="warning">VC 1.5x</Badge>}
-                  <Text style={styles.playerTeam}>
-                    {player.teamId === match.teamA.id ? match.teamA.shortName : match.teamB.shortName}
-                  </Text>
+                  <Text style={styles.playerTeam}>{teamOf(player, match).shortName}</Text>
                   {team && showPoints && (
                     <Text style={styles.playerPoints}>
                       {player.inPlayingXi ? formatPoints(player.points * multiplier(player.playerId, team)) : '–'}
@@ -127,7 +125,6 @@ export function MyTeamScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  failed: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   error: { ...typography.caption, color: colors.danger, marginBottom: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.h3, color: colors.text, flex: 1 },

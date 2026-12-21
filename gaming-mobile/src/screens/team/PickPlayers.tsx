@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { colors } from '../../theme/colors';
 import { radii, spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer, PlayerRole } from '../../types/cricket';
-import { MAX_CREDITS, ROLES, TEAM_SIZE, totalCredits, whyNotAdd } from '../../utils/teamRules';
+import { MAX_CREDITS, ROLES, TEAM_SIZE, teamOf, totalCredits, whyNotAdd } from '../../utils/teamRules';
 
 interface Props {
   match: Match;
@@ -50,7 +50,7 @@ export function PickPlayers({ match, players, chosen, disabled, onToggle, onBloc
           .map((player) => {
             const isChosen = chosen.includes(player);
             const reason = isChosen ? null : whyNotAdd(player, chosen);
-            const team = player.teamId === match.teamA.id ? match.teamA : match.teamB;
+            const team = teamOf(player, match);
             return (
               <TouchableOpacity
                 key={player.playerId}
@@ -104,8 +104,19 @@ const styles = StyleSheet.create({
   factLabel: { ...typography.caption, color: 'rgba(248,250,252,0.75)' },
   factValue: { ...typography.h3, color: colors.textInverse },
   factWarn: { color: colors.accent },
-  tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
   tabActive: { borderBottomColor: colors.primary },
   tabText: { ...typography.label, color: colors.textMuted },
   tabTextActive: { color: colors.primaryDark },

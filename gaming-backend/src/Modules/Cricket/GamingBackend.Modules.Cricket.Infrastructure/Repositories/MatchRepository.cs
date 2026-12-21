@@ -25,32 +25,47 @@ public class MatchRepository : IMatchRepository
         _connectionFactory = connectionFactory;
     }
 
-    public async Task<List<AdminMatchDto>> GetMatchesAsync(MatchStatus? status, int limit)
+    public async Task<List<GameMatchDto>> GetMatchesAsync(MatchStatus? status, int limit)
     {
         using var connection = _connectionFactory.CreateConnection();
         var rows = await connection.QueryAsync<MatchRow>(
             "SELECT * FROM sp_get_matches(@Status, @Limit)",
             new { Status = ToDb(status), Limit = limit });
-        return rows.Select(ToDto).ToList();
+        return rows.Select(ToDto<GameMatchDto>).ToList();
     }
 
-    public async Task<AdminMatchDto?> GetMatchAsync(long matchId)
+    public async Task<GameMatchDto?> GetMatchAsync(long matchId)
     {
         using var connection = _connectionFactory.CreateConnection();
         var row = await connection.QueryFirstOrDefaultAsync<MatchRow>(
             "SELECT * FROM sp_get_match(@MatchId)",
             new { MatchId = matchId });
-        return row is null ? null : ToDto(row);
+        return row is null ? null : ToDto<GameMatchDto>(row);
     }
 
-    public async Task<List<AdminMatchPlayerDto>> GetMatchPlayersAsync(long matchId)
+    public Task<List<MatchPlayerDto>> GetMatchPlayersAsync(long matchId) =>
+        GetPlayersAsync<MatchPlayerDto>(matchId, countPicks: false);
+
+    public async Task<List<AdminMatchDto>> GetAdminMatchesAsync(int limit)
     {
         using var connection = _connectionFactory.CreateConnection();
-        var players = await connection.QueryAsync<AdminMatchPlayerDto>(
-            "SELECT * FROM sp_get_match_players(@MatchId)",
-            new { MatchId = matchId });
-        return players.ToList();
+        var rows = await connection.QueryAsync<MatchRow>(
+            "SELECT * FROM sp_get_admin_matches(@Limit)",
+            new { Limit = limit });
+        return rows.Select(ToAdminDto).ToList();
     }
+
+    public async Task<AdminMatchDto?> GetAdminMatchAsync(long matchId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var row = await connection.QueryFirstOrDefaultAsync<MatchRow>(
+            "SELECT * FROM sp_get_admin_match(@MatchId)",
+            new { MatchId = matchId });
+        return row is null ? null : ToAdminDto(row);
+    }
+
+    public Task<List<AdminMatchPlayerDto>> GetAdminMatchPlayersAsync(long matchId) =>
+        GetPlayersAsync<AdminMatchPlayerDto>(matchId, countPicks: true);
 
     public async Task<List<MatchTeamDto>> GetTeamsAsync()
     {
@@ -72,7 +87,8 @@ public class MatchRepository : IMatchRepository
         parameters.Add("Status", ToDb(request.Status), DbType.String);
 
         return _connectionFactory.WithRulesAsync(connection => connection.ExecuteAsync(
-            "SELECT sp_update_match(@MatchId, @TeamAName, @TeamAShort, @TeamBName, @TeamBShort, @Format, @Venue, @StartTime, @AllowPastStart, @ScoreText, @Status)",
+            "SELECT sp_update_match(@MatchId, @TeamAName, @TeamAShort, @TeamBName, @TeamBShort, " +
+            "@Format, @Venue, @StartTime, @AllowPastStart, @ScoreText, @Status)",
             parameters));
     }
 
@@ -80,6 +96,15 @@ public class MatchRepository : IMatchRepository
         _connectionFactory.WithRulesAsync(connection => connection.ExecuteAsync(
             "SELECT sp_save_match_players(@MatchId, CAST(@Players AS jsonb))",
             new { MatchId = matchId, Players = JsonSerializer.Serialize(players, JsonOptions) }));
+
+    private async Task<List<T>> GetPlayersAsync<T>(long matchId, bool countPicks) where T : MatchPlayerDto
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var players = await connection.QueryAsync<T>(
+            "SELECT * FROM sp_get_match_players(@MatchId, @CountPicks)",
+            new { MatchId = matchId, CountPicks = countPicks });
+        return players.ToList();
+    }
 
     private static DynamicParameters MatchParameters(CreateMatchRequest request) => new(new
     {
@@ -95,7 +120,7 @@ public class MatchRepository : IMatchRepository
 
     private static string? ToDb(MatchStatus? status) => status?.ToString().ToLowerInvariant();
 
-    private static AdminMatchDto ToDto(MatchRow row) => new()
+    private static T ToDto<T>(MatchRow row) where T : GameMatchDto, new() => new()
     {
         Id = row.Id,
         Format = row.Format,
@@ -111,14 +136,20 @@ public class MatchRepository : IMatchRepository
         NoWinner = row.NoWinner,
         IsFinal = row.IsFinal,
         UpdatedAtUtc = row.UpdatedAtUtc,
-        SquadsReady = row.TeamAPlayers >= MinPlayersPerTeam && row.TeamBPlayers >= MinPlayersPerTeam,
-        TeamAPlayers = row.TeamAPlayers,
-        TeamBPlayers = row.TeamBPlayers,
-        UserTeams = row.UserTeams,
-        Predictions = row.Predictions
+        SquadsReady = row.TeamAPlayers >= MinPlayersPerTeam && row.TeamBPlayers >= MinPlayersPerTeam
     };
 
-    /// <summary>One row of vw_matches.</summary>
+    private static AdminMatchDto ToAdminDto(MatchRow row)
+    {
+        var match = ToDto<AdminMatchDto>(row);
+        match.TeamAPlayers = row.TeamAPlayers;
+        match.TeamBPlayers = row.TeamBPlayers;
+        match.UserTeams = row.UserTeams;
+        match.Predictions = row.Predictions;
+        return match;
+    }
+
+    /// <summary>One row of vw_matches or vw_admin_matches. Only the second has the last two columns.</summary>
     private sealed class MatchRow
     {
         public long Id { get; set; }

@@ -38,10 +38,21 @@ const live: Match = {
 };
 const final: Match = { ...live, status: 'Completed', isFinal: true };
 const player = (playerId: number, name: string, points: number, inPlayingXi: boolean | null = true): MatchPlayer => ({
-  playerId, teamId: 1, name, role: 'BAT', credits: 9, inPlayingXi, points,
+  playerId,
+  teamId: 1,
+  name,
+  role: 'BAT',
+  credits: 9,
+  inPlayingXi,
+  points,
 });
 const players = [player(1, 'Captain', 96), player(2, 'Vice', 83), player(3, 'Duck', -2), player(4, 'Bench', 0, false)];
-const row = (rank: number, name: string, points: number, isMe = false): LeaderboardRow => ({ rank, name, points, isMe });
+const row = (rank: number, name: string, points: number, isMe = false): LeaderboardRow => ({
+  rank,
+  name,
+  points,
+  isMe,
+});
 
 const navigation = { navigate: jest.fn() };
 const props = { navigation, route: { params: { matchId: 1 } } } as any;
@@ -77,7 +88,11 @@ beforeEach(() => {
   jest.mocked(fetchMatch).mockResolvedValue(live);
   jest.mocked(fetchMatchPlayers).mockResolvedValue(players);
   jest.mocked(fetchMyTeam).mockResolvedValue({
-    playerIds: [1, 2, 3, 4], captainId: 1, viceCaptainId: 2, totalPoints: 314.5, updatedAtUtc: '',
+    playerIds: [1, 2, 3, 4],
+    captainId: 1,
+    viceCaptainId: 2,
+    totalPoints: 314.5,
+    updatedAtUtc: '',
   });
 });
 afterEach(() => {
@@ -144,7 +159,9 @@ describe('refreshing', () => {
 
   test('stops when the screen is closed, and never starts for an upcoming match', async () => {
     jest.mocked(fetchMatch).mockResolvedValue({
-      ...live, status: 'Upcoming', startTimeUtc: new Date(Date.now() + 9 * 3600_000).toISOString(),
+      ...live,
+      status: 'Upcoming',
+      startTimeUtc: new Date(Date.now() + 9 * 3600_000).toISOString(),
     });
     await open(<MyTeamScreen {...props} />);
     await wait(3 * MINUTE);
@@ -165,8 +182,18 @@ test('Match Details shows points, toss and winner once started, and opens the le
   expect(text()).toContain('No winner');
   expect(text()).toContain('BAT\nCaptain\n96');
   expect(text()).toContain('BAT\nBench\n–');
+  expect(text()).toContain('Final points');
   await tap('Leaderboard');
   expect(navigation.navigate).toHaveBeenCalledWith('MatchLeaderboard', { matchId: 1 });
+});
+
+test('Match Details says when points are not final, also after the match is completed', async () => {
+  await open(<MatchDetailsScreen {...props} />);
+  expect(text()).toContain('Points are not final. Last updated');
+  jest.mocked(fetchMatch).mockResolvedValue({ ...final, isFinal: false });
+  await wait(MINUTE);
+  expect(text()).toContain('Completed');
+  expect(text()).toContain('Points are not final. Last updated');
 });
 
 describe('leaderboard', () => {
@@ -180,7 +207,11 @@ describe('leaderboard', () => {
   });
 
   test('before the start it only shows how many joined', async () => {
-    const upcoming: Match = { ...live, status: 'Upcoming', startTimeUtc: new Date(Date.now() + 3600_000).toISOString() };
+    const upcoming: Match = {
+      ...live,
+      status: 'Upcoming',
+      startTimeUtc: new Date(Date.now() + 3600_000).toISOString(),
+    };
     jest.mocked(fetchLeaderboard).mockResolvedValue({ joined: 1, match: upcoming, rows: [] });
     await open(<MatchLeaderboardScreen {...props} />);
     expect(text()).toContain('1 user has joined');
@@ -189,18 +220,26 @@ describe('leaderboard', () => {
 
   test('the tab lists started matches only, live first, and switches between them', async () => {
     const done = { ...final, id: 2, teamA: { ...live.teamA, shortName: 'NZ' } };
-    jest.mocked(fetchMatches).mockImplementation(async (status) =>
-      status === 'Live' ? [live] : [{ ...live, id: 3, status: 'Cancelled', teamA: { ...live.teamA, shortName: 'SL' } }, done],
-    );
+    jest
+      .mocked(fetchMatches)
+      .mockImplementation(async (status) =>
+        status === 'Live'
+          ? [live]
+          : [{ ...live, id: 3, status: 'Cancelled', teamA: { ...live.teamA, shortName: 'SL' } }, done],
+      );
     jest.mocked(fetchLeaderboard).mockImplementation(async (id) => ({
-      joined: 1, match: id === 1 ? live : done, rows: [row(1, `Winner of ${id}`, 10)],
+      joined: 1,
+      match: id === 1 ? live : done,
+      rows: [row(1, `Winner of ${id}`, 10)],
     }));
     await open(<LeaderboardScreen />);
     expect(text()).toMatch(/IND v AUS · .+\n(.*\n)*NZ v AUS/);
     expect(text()).not.toContain('SL v AUS');
     expect(text()).toContain('Winner of 1');
     expect(text()).toContain("You don't have a team in this match.");
-    const label = text().split('\n').find((line) => line.startsWith('NZ v AUS'))!;
+    const label = text()
+      .split('\n')
+      .find((line) => line.startsWith('NZ v AUS'))!;
     await tap(label);
     expect(text()).toContain('Winner of 2');
     expect(text()).not.toContain('Winner of 1');

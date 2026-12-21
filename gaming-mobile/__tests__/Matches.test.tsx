@@ -20,7 +20,7 @@ const match = (status: MatchStatus, id = 1): Match => ({
   format: 'T20',
   teamA: { id: 1, name: 'India', shortName: 'IND' },
   teamB: { id: 2, name: 'Australia', shortName: 'AUS' },
-  startTimeUtc: new Date(Date.now() + 50 * 3600 * 1000 + 5000).toISOString(),
+  startTimeUtc: new Date(Date.now() + 50.5 * 3600 * 1000).toISOString(),
   status,
   scoreSummary: null,
   venue: 'Mumbai',
@@ -89,9 +89,11 @@ test('Match Details says when players are not announced', async () => {
 
 test('Match Details lists players with role and credits before the start', async () => {
   jest.mocked(fetchMatch).mockResolvedValue(match('Upcoming'));
-  jest.mocked(fetchMatchPlayers).mockResolvedValue([
-    { playerId: 5, teamId: 1, name: 'Jasprit Bumrah', role: 'BOWL', credits: 10, inPlayingXi: null, points: 0 },
-  ]);
+  jest
+    .mocked(fetchMatchPlayers)
+    .mockResolvedValue([
+      { playerId: 5, teamId: 1, name: 'Jasprit Bumrah', role: 'BOWL', credits: 10, inPlayingXi: null, points: 0 },
+    ]);
   await render(details);
   expect(text()).toContain('BOWL\nJasprit Bumrah\n10.0');
   expect(text()).toContain('Starts in');

@@ -118,20 +118,28 @@ $$ LANGUAGE plpgsql;
 
 -- The top teams, plus the user's own if it is lower. Equal points share a rank: 1, 1, 3.
 -- Blocked users (status 2) are left out, and a mobile number is never used as a name.
+-- Only the teams that are shown get a rank, so a match with very many teams stays fast.
 CREATE OR REPLACE FUNCTION sp_get_leaderboard(p_match_id BIGINT, p_user_id BIGINT, p_limit INT)
 RETURNS TABLE (Rank INT, Name TEXT, Points NUMERIC, IsMe BOOLEAN, Joined INT) AS $$
-    SELECT r.rank, r.name, r.total_points, r.is_me, r.joined
-    FROM (
-        SELECT (rank() OVER (ORDER BY ut.total_points DESC))::INT AS rank,
-               row_number() OVER (ORDER BY ut.total_points DESC, ut.id) AS place,
-               COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id) AS name,
-               ut.total_points,
-               u.id = p_user_id AS is_me,
-               (count(*) OVER ())::INT AS joined
+    WITH entries AS NOT MATERIALIZED (
+        SELECT ut.id, ut.user_id, ut.total_points
         FROM user_teams ut
-        JOIN users u ON u.id = ut.user_id
-        WHERE ut.match_id = p_match_id AND u.status <> 2
-    ) r
-    WHERE r.place <= p_limit OR r.is_me
-    ORDER BY r.place;
+        WHERE ut.match_id = p_match_id
+          AND NOT EXISTS (SELECT 1 FROM users u WHERE u.id = ut.user_id AND u.status = 2)
+    ),
+    top AS (
+        SELECT * FROM entries ORDER BY total_points DESC, id LIMIT p_limit
+    ),
+    shown AS (
+        SELECT top.*, (rank() OVER (ORDER BY total_points DESC))::INT AS rank FROM top
+        UNION ALL
+        SELECT me.*, 1 + (SELECT count(*)::INT FROM entries e WHERE e.total_points > me.total_points)
+        FROM entries me
+        WHERE me.user_id = p_user_id AND me.id NOT IN (SELECT id FROM top)
+    )
+    SELECT s.rank, COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id), s.total_points, u.id = p_user_id,
+           (SELECT count(*)::INT FROM entries)
+    FROM shown s
+    JOIN users u ON u.id = s.user_id
+    ORDER BY s.total_points DESC, s.id;
 $$ LANGUAGE sql STABLE;

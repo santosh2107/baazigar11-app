@@ -1,12 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '../../components/ScreenContainer';
@@ -83,7 +76,10 @@ export function HomeScreen() {
 
         <View style={styles.topTabs}>
           {(['Fantasy', 'Predict'] as TopTab[]).map((tab) => (
-            <TouchableOpacity key={tab} style={[styles.topTab, topTab === tab && styles.topTabActive]} onPress={() => setTopTab(tab)}>
+            <TouchableOpacity
+              key={tab}
+              style={[styles.topTab, topTab === tab && styles.topTabActive]}
+              onPress={() => setTopTab(tab)}>
               <Text style={[styles.topTabText, topTab === tab && styles.topTabTextActive]}>{tab}</Text>
             </TouchableOpacity>
           ))}
@@ -127,7 +123,10 @@ export function HomeScreen() {
           loading ? (
             <Loader label="Loading matches…" />
           ) : errorMessage ? undefined : (
-            <EmptyState title={`No ${statusFilter.toLowerCase()} matches`} description="Check back soon for more cricket action." />
+            <EmptyState
+              title={`No ${statusFilter.toLowerCase()} matches`}
+              description="Check back soon for more cricket action."
+            />
           )
         }
       />
@@ -148,7 +147,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileIconText: { ...typography.bodyBold, color: colors.textInverse },
-  topTabs: { flexDirection: 'row', marginTop: spacing.md, backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, padding: 4 },
+  topTabs: {
+    flexDirection: 'row',
+    marginTop: spacing.md,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.pill,
+    padding: 4,
+  },
   topTab: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center', borderRadius: radii.pill },
   topTabActive: { backgroundColor: colors.surface },
   topTabText: { ...typography.bodyBold, color: colors.textMuted },

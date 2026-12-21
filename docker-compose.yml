@@ -54,7 +54,7 @@ services:
       ASPNETCORE_URLS: http://+:8080
       # Inside the Docker network, services reach each other by service name
       # on their *container* ports (5432/6379), not the offset host ports.
-      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=baazigar11_dev;Username=postgres;Password=postgres;"
+      ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=baazigar11_dev;Username=postgres;Password=postgres;Maximum Pool Size=50;"
       ConnectionStrings__Redis: "redis:6379"
     ports:
       - "5050:8080"

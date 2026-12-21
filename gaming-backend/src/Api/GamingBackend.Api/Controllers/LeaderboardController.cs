@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using GamingBackend.Api.Extensions;
 using GamingBackend.Modules.Cricket.Application.Dtos;
 using GamingBackend.Modules.Cricket.Application.Services;
 using GamingBackend.Shared.Common;
@@ -23,7 +23,6 @@ public class LeaderboardController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ApiResponse<LeaderboardDto>>> Get(long matchId)
     {
-        var userId = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")!);
-        return Ok(ApiResponse<LeaderboardDto>.Ok(await _resultService.GetLeaderboardAsync(matchId, userId)));
+        return Ok(ApiResponse<LeaderboardDto>.Ok(await _resultService.GetLeaderboardAsync(matchId, User.GetUserId())));
     }
 }

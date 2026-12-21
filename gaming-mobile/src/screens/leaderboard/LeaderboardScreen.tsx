@@ -2,9 +2,9 @@ import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { fetchMatches } from '../../api/matches';
-import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { LeaderboardView } from '../../components/LeaderboardView';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { colors } from '../../theme/colors';
@@ -63,9 +63,7 @@ export function LeaderboardScreen() {
                   accessibilityState={{ selected: isSelected }}
                   style={[styles.chip, isSelected && styles.chipSelected]}
                   onPress={() => setSelectedId(match.id)}>
-                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                    {chipLabel(match)}
-                  </Text>
+                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{chipLabel(match)}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -76,10 +74,7 @@ export function LeaderboardScreen() {
       {selected ? (
         <LeaderboardView key={selected.id} matchId={selected.id} />
       ) : failed ? (
-        <View style={styles.message}>
-          <EmptyState title="Couldn't load matches" description="Check your internet connection and try again." />
-          <Button title="Try again" onPress={retry} loading={retrying} />
-        </View>
+        <LoadFailed title="Couldn't load matches" onRetry={retry} retrying={retrying} />
       ) : matches ? (
         <EmptyState icon="🏆" title="No leaderboards yet" description="Ranks appear when a match starts." />
       ) : (
@@ -103,5 +98,4 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textMuted },
   chipTextSelected: { color: colors.textInverse, fontWeight: '700' },
-  message: { flex: 1, justifyContent: 'center', padding: spacing.lg },
 });

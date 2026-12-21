@@ -8,7 +8,11 @@ RETURNS VARCHAR AS $$
     SELECT CASE WHEN p_status = 'upcoming' AND p_start_time <= now() THEN 'live' ELSE p_status END;
 $$ LANGUAGE sql STABLE;
 
-CREATE OR REPLACE VIEW vw_matches AS
+-- CREATE OR REPLACE can't take columns away, so these are made again. The functions that use the view follow below.
+DROP VIEW IF EXISTS vw_matches CASCADE;
+DROP FUNCTION IF EXISTS sp_get_match_players(BIGINT);
+
+CREATE VIEW vw_matches AS
 SELECT
     m.id                                        AS Id,
     m.team_a_id                                 AS TeamAId,
@@ -28,13 +32,18 @@ SELECT
     m.updated_at                                AS UpdatedAtUtc,
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_a_id) AS TeamAPlayers,
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_b_id) AS TeamBPlayers,
-    (SELECT count(*)::INT FROM user_teams ut WHERE ut.match_id = m.id) AS UserTeams,
-    (SELECT count(*)::INT FROM predictions p WHERE p.match_id = m.id) AS Predictions,
     m.no_toss                                   AS NoToss,
     m.no_winner                                 AS NoWinner
 FROM matches m
 JOIN teams a ON a.id = m.team_a_id
 JOIN teams b ON b.id = m.team_b_id;
+
+-- Only the admin site shows these counts. In a big match they are slow, so phones use vw_matches.
+CREATE VIEW vw_admin_matches AS
+SELECT v.*,
+    (SELECT count(*)::INT FROM user_teams ut WHERE ut.match_id = v.Id) AS UserTeams,
+    (SELECT count(*)::INT FROM predictions p WHERE p.match_id = v.Id) AS Predictions
+FROM vw_matches v;
 
 -- Upcoming: soonest first. Everything else: newest first. 'completed' also lists cancelled matches.
 CREATE OR REPLACE FUNCTION sp_get_matches(p_status TEXT, p_limit INT)
@@ -52,7 +61,19 @@ RETURNS SETOF vw_matches AS $$
     SELECT * FROM vw_matches v WHERE v.Id = p_match_id;
 $$ LANGUAGE sql STABLE;
 
-CREATE OR REPLACE FUNCTION sp_get_match_players(p_match_id BIGINT)
+CREATE OR REPLACE FUNCTION sp_get_admin_matches(p_limit INT)
+RETURNS SETOF vw_admin_matches AS $$
+    SELECT * FROM vw_admin_matches v ORDER BY v.StartTimeUtc DESC, v.Id DESC LIMIT p_limit;
+$$ LANGUAGE sql STABLE;
+
+CREATE OR REPLACE FUNCTION sp_get_admin_match(p_match_id BIGINT)
+RETURNS SETOF vw_admin_matches AS $$
+    SELECT * FROM vw_admin_matches v WHERE v.Id = p_match_id;
+$$ LANGUAGE sql STABLE;
+
+-- PickedBy is how many saved teams use a player. Only the admin site needs it, and it reads every team
+-- of the match, so phones ask without it.
+CREATE OR REPLACE FUNCTION sp_get_match_players(p_match_id BIGINT, p_count_picks BOOLEAN)
 RETURNS TABLE (
     PlayerId BIGINT, TeamId BIGINT, Name VARCHAR, Role VARCHAR, Credits NUMERIC, InPlayingXi BOOLEAN,
     Runs INT, Fours INT, Sixes INT, IsOut BOOLEAN, Wickets INT, Catches INT, Stumpings INT, RunOuts INT,
@@ -60,13 +81,17 @@ RETURNS TABLE (
 ) AS $$
     SELECT mp.player_id, mp.team_id, p.name, mp.role, mp.credits, mp.in_playing_xi,
            mp.runs, mp.fours, mp.sixes, mp.is_out, mp.wickets, mp.catches, mp.stumpings, mp.run_outs,
-           mp.points,
-           (SELECT count(*)::INT FROM user_team_players utp
-            JOIN user_teams ut ON ut.id = utp.user_team_id
-            WHERE ut.match_id = mp.match_id AND utp.player_id = mp.player_id)
+           mp.points, COALESCE(picks.total, 0)
     FROM match_players mp
     JOIN players p ON p.id = mp.player_id
     JOIN matches m ON m.id = mp.match_id
+    LEFT JOIN (
+        SELECT utp.player_id, count(*)::INT AS total
+        FROM user_teams ut
+        JOIN user_team_players utp ON utp.user_team_id = ut.id
+        WHERE p_count_picks AND ut.match_id = p_match_id
+        GROUP BY utp.player_id
+    ) picks ON picks.player_id = mp.player_id
     WHERE mp.match_id = p_match_id
     ORDER BY (mp.team_id = m.team_b_id), array_position(ARRAY['WK', 'BAT', 'AR', 'BOWL'], mp.role::TEXT),
              mp.credits DESC, p.name;
@@ -112,13 +137,14 @@ EXCEPTION
 END;
 $$ LANGUAGE plpgsql;
 
+CREATE OR REPLACE FUNCTION fn_has_stats(p match_players)
+RETURNS BOOLEAN AS $$
+    SELECT p.is_out OR p.runs + p.wickets + p.catches + p.stumpings + p.run_outs > 0;
+$$ LANGUAGE sql IMMUTABLE;
+
 CREATE OR REPLACE FUNCTION fn_match_has_stats(p_match_id BIGINT)
 RETURNS BOOLEAN AS $$
-    SELECT EXISTS (
-        SELECT 1 FROM match_players
-        WHERE match_id = p_match_id
-          AND (is_out OR runs + wickets + catches + stumpings + run_outs > 0)
-    );
+    SELECT EXISTS (SELECT 1 FROM match_players mp WHERE mp.match_id = p_match_id AND fn_has_stats(mp));
 $$ LANGUAGE sql STABLE;
 
 -- p_status: NULL keeps the current status. 'upcoming' also restores a cancelled match.
@@ -274,8 +300,7 @@ BEGIN
 
     SELECT string_agg(p.name, ', ' ORDER BY p.name) INTO v_blocked
     FROM match_players mp JOIN players p ON p.id = mp.player_id
-    WHERE mp.match_id = m.id AND NOT mp.player_id = ANY (v_ids)
-      AND (mp.is_out OR mp.runs + mp.wickets + mp.catches + mp.stumpings + mp.run_outs > 0);
+    WHERE mp.match_id = m.id AND NOT mp.player_id = ANY (v_ids) AND fn_has_stats(mp);
     IF v_blocked IS NOT NULL THEN
         RAISE EXCEPTION USING ERRCODE = 'GA409', MESSAGE = 'These players have stats and can''t be removed: ' || v_blocked || '.';
     END IF;

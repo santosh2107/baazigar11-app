@@ -13,7 +13,7 @@ public class UserTeamServiceTests
 
     private readonly Mock<IMatchService> _matches = new();
     private readonly Mock<IUserTeamRepository> _teams = new();
-    private readonly AdminMatchDto _match = new()
+    private readonly GameMatchDto _match = new()
     {
         Id = 7,
         Status = MatchStatus.Upcoming,
@@ -21,13 +21,13 @@ public class UserTeamServiceTests
         TeamA = new MatchTeamDto { Id = TeamA, Name = "India" },
         TeamB = new MatchTeamDto { Id = TeamB, Name = "Australia" }
     };
-    private readonly List<AdminMatchPlayerDto> _squad;
+    private readonly List<MatchPlayerDto> _squad;
     private readonly UserTeamService _service;
 
     public UserTeamServiceTests()
     {
         // Ids 1-12 are India and 21-32 are Australia, with roles WK, BAT, AR, BOWL repeating. All cost 9.
-        _squad = new[] { TeamA, TeamB }.SelectMany(team => Enumerable.Range(1, 12).Select(i => new AdminMatchPlayerDto
+        _squad = new[] { TeamA, TeamB }.SelectMany(team => Enumerable.Range(1, 12).Select(i => new MatchPlayerDto
         {
             PlayerId = (team - 1) * 20 + i,
             TeamId = team,

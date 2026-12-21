@@ -10,7 +10,7 @@ public class ResultServiceTests
 {
     private readonly Mock<IMatchService> _matches = new();
     private readonly Mock<IResultRepository> _results = new();
-    private readonly AdminMatchDto _match = new()
+    private readonly GameMatchDto _match = new()
     {
         Id = 7,
         Status = MatchStatus.Live,
@@ -22,7 +22,7 @@ public class ResultServiceTests
     public ResultServiceTests()
     {
         _matches.Setup(m => m.GetMatchAsync(7)).ReturnsAsync(_match);
-        _matches.Setup(m => m.GetMatchPlayersAsync(7)).ReturnsAsync(new List<AdminMatchPlayerDto>
+        _matches.Setup(m => m.GetMatchPlayersAsync(7)).ReturnsAsync(new List<MatchPlayerDto>
         {
             new() { PlayerId = 10, Name = "Virat Kohli" },
             new() { PlayerId = 11, Name = "Pat Cummins" }

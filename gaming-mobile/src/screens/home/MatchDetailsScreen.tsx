@@ -5,8 +5,10 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { Card } from '../../components/Card';
 import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
+import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
 import { MatchStatusBadge } from '../../components/MatchStatusBadge';
+import { PointsNote } from '../../components/PointsNote';
 import { StartCountdown } from '../../components/StartCountdown';
 import { fetchMatch, fetchMatchPlayers } from '../../api/matches';
 import { fetchMyTeam } from '../../api/teams';
@@ -15,7 +17,7 @@ import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer, Team } from '../../types/cricket';
-import { formatPoints, formatTime, hasStarted } from '../../utils/points';
+import { formatPoints, hasStarted } from '../../utils/points';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'MatchDetails'>;
 
@@ -36,10 +38,7 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
     return (
       <ScreenContainer edges={['bottom']}>
         {failed ? (
-          <View style={styles.failed}>
-            <EmptyState title="Couldn't load this match" description="Check your internet connection and try again." />
-            <Button title="Try again" onPress={refresh} loading={refreshing} />
-          </View>
+          <LoadFailed title="Couldn't load this match" onRetry={refresh} retrying={refreshing} />
         ) : (
           <Loader label="Loading match…" />
         )}
@@ -57,7 +56,11 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
         {failed && <Text style={styles.error}>Couldn't update this match. Pull down to retry.</Text>}
         <MatchSummary match={match} onStart={load} />
         {hasTeam ? (
-          <Button title="View my team" style={styles.action} onPress={() => navigation.navigate('MyTeam', { matchId })} />
+          <Button
+            title="View my team"
+            style={styles.action}
+            onPress={() => navigation.navigate('MyTeam', { matchId })}
+          />
         ) : match.status === 'Upcoming' ? (
           <Button
             title="Create team"
@@ -75,7 +78,11 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
           />
         )}
         {players.length === 0 ? (
-          <EmptyState icon="👥" title="Players not announced yet" description="Check back closer to the start of the match." />
+          <EmptyState
+            icon="👥"
+            title="Players not announced yet"
+            description="Check back closer to the start of the match."
+          />
         ) : (
           [match.teamA, match.teamB].map((team) => (
             <TeamPlayers
@@ -116,13 +123,15 @@ function MatchSummary({ match, onStart }: { match: Match; onStart: () => void })
       {match.status === 'Upcoming' && (
         <StartCountdown startTimeUtc={match.startTimeUtc} onEnd={onStart} style={styles.countdown} />
       )}
-      {match.status === 'Cancelled' && <Text style={styles.detail}>This match was cancelled. No points are given.</Text>}
+      {match.status === 'Cancelled' && (
+        <Text style={styles.detail}>This match was cancelled. No points are given.</Text>
+      )}
 
       <Text style={styles.detail}>🗓 {startTime}</Text>
       <Text style={styles.detail}>📍 {match.venue}</Text>
       <ResultLine label="Toss won by" match={match} teamId={match.tossWinnerId} none={match.noToss && 'No toss'} />
       <ResultLine label="Match won by" match={match} teamId={match.winnerId} none={match.noWinner && 'No winner'} />
-      {match.status === 'Live' && <Text style={styles.detail}>Last updated {formatTime(match.updatedAtUtc)}</Text>}
+      <PointsNote match={match} style={styles.detail} />
     </Card>
   );
 }
@@ -166,7 +175,6 @@ function TeamPlayers({ team, players, showPoints }: { team: Team; players: Match
 
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl },
-  failed: { flex: 1, justifyContent: 'center', padding: spacing.lg },
   error: { ...typography.caption, color: colors.danger, marginBottom: spacing.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   format: { ...typography.label, color: colors.textMuted },

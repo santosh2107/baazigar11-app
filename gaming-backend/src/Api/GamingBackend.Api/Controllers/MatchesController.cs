@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GamingBackend.Api.Controllers;
 
-/// <summary>Matches as players see them. Returned as the base types, so admin-only counts stay out.</summary>
+/// <summary>Matches as players see them.</summary>
 [ApiController]
 [Route("api/matches")]
 [Authorize]
@@ -23,8 +23,7 @@ public class MatchesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<GameMatchDto>>>> GetMatches([FromQuery] MatchStatus? status)
     {
-        var matches = await _matchService.GetMatchesAsync(status);
-        return Ok(ApiResponse<List<GameMatchDto>>.Ok(matches.ToList<GameMatchDto>()));
+        return Ok(ApiResponse<List<GameMatchDto>>.Ok(await _matchService.GetMatchesAsync(status)));
     }
 
     [HttpGet("{matchId:long}")]
@@ -36,7 +35,6 @@ public class MatchesController : ControllerBase
     [HttpGet("{matchId:long}/players")]
     public async Task<ActionResult<ApiResponse<List<MatchPlayerDto>>>> GetMatchPlayers(long matchId)
     {
-        var players = await _matchService.GetMatchPlayersAsync(matchId);
-        return Ok(ApiResponse<List<MatchPlayerDto>>.Ok(players.ToList<MatchPlayerDto>()));
+        return Ok(ApiResponse<List<MatchPlayerDto>>.Ok(await _matchService.GetMatchPlayersAsync(matchId)));
     }
 }

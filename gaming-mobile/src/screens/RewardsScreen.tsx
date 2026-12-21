@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { ScreenContainer } from '../components/ScreenContainer';
 import { Card } from '../components/Card';
 import { colors } from '../theme/colors';
@@ -14,8 +14,8 @@ export function RewardsScreen() {
         <Text style={styles.pointsLabel}>Virtual Points Balance</Text>
         <Text style={styles.pointsValue}>0 pts</Text>
         <Text style={styles.note}>
-          Points are earned by playing contests and predictions — they're for fun and leaderboard
-          bragging rights only, and can't be redeemed for cash.
+          Points are earned by playing contests and predictions — they're for fun and leaderboard bragging rights only,
+          and can't be redeemed for cash.
         </Text>
       </Card>
     </ScreenContainer>

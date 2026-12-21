@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using GamingBackend.Api.Extensions;
 using GamingBackend.Modules.Identity.Application.Dtos;
 using GamingBackend.Modules.Identity.Application.Services;
 using GamingBackend.Shared.Common;
@@ -22,8 +22,7 @@ public class UsersController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult<ApiResponse<UserProfileDto>>> GetMe()
     {
-        var userId = long.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")!);
-        var profile = await _authService.GetProfileAsync(userId);
+        var profile = await _authService.GetProfileAsync(User.GetUserId());
         return Ok(ApiResponse<UserProfileDto>.Ok(profile));
     }
 }

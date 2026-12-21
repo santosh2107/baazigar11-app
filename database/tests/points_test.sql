@@ -34,6 +34,12 @@ BEGIN
         INSERT INTO user_team_players SELECT v_team, unnest(CASE WHEN i = 3 THEN ids[1:3] || ids[5:12] ELSE ids[1:11] END);
     END LOOP;
 
+    -- The admin site sees how many teams use each player. Phones don't, because counting is slow in a big match.
+    SELECT string_agg(PickedBy::TEXT, ',' ORDER BY array_position(ids, PlayerId)) INTO v_got FROM sp_get_match_players(v_match, TRUE);
+    ASSERT v_got = '3,3,3,2,3,3,3,3,3,3,3,1', 'picks: ' || v_got;
+    ASSERT (SELECT sum(PickedBy) = 0 FROM sp_get_match_players(v_match, FALSE)), 'phones must not count picks';
+    ASSERT (SELECT UserTeams = 3 AND Predictions = 0 FROM sp_get_admin_match(v_match)), 'admin counts';
+
     -- The worked example: A to G, then four who did nothing. P12 did not play.
     SELECT jsonb_agg(jsonb_build_object('playerId', ids[n], 'played', played, 'runs', r, 'fours', f, 'sixes', s, 'isOut', o,
                                         'wickets', w, 'catches', c, 'stumpings', st, 'runOuts', ro))
@@ -51,7 +57,10 @@ BEGIN
 
     SELECT string_agg(format('%s %s %s', rank, name, trim_scale(points)), ', ') INTO v_first FROM sp_get_leaderboard(v_match, v_users[3], 100);
     ASSERT v_first = format('1 First 489, 1 Player %s 489, 3 Third 279', v_users[2]), 'leaderboard: ' || v_first;
-    ASSERT (SELECT count(*) FROM sp_get_leaderboard(v_match, v_users[3], 1)) = 2, 'top 1 plus own row';
+    SELECT string_agg(format('%s %s', rank, is_me), ', ') INTO v_got FROM sp_get_leaderboard(v_match, v_users[3], 1) AS l(rank, name, points, is_me, joined);
+    ASSERT v_got = '1 f, 3 t', 'top 1 plus own row: ' || v_got;
+    ASSERT (SELECT count(*) FROM sp_get_leaderboard(v_match, v_users[1], 1)) = 1, 'own row in the top is not repeated';
+    ASSERT (SELECT count(*) FROM sp_get_leaderboard(v_match, -1, 100)) = 3, 'no own row without a team';
 
     -- Finalize twice, and saving the same stats again, give the same result.
     PERFORM sp_finalize_match(v_match);

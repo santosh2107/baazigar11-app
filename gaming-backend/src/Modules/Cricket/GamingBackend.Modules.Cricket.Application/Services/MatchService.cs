@@ -23,16 +23,27 @@ public class MatchService : IMatchService
         _repository = repository;
     }
 
-    public Task<List<AdminMatchDto>> GetMatchesAsync(MatchStatus? status) =>
+    public Task<List<GameMatchDto>> GetMatchesAsync(MatchStatus? status) =>
         _repository.GetMatchesAsync(status, MaxMatches);
 
-    public async Task<AdminMatchDto> GetMatchAsync(long matchId) =>
+    public async Task<GameMatchDto> GetMatchAsync(long matchId) =>
         await _repository.GetMatchAsync(matchId) ?? throw new NotFoundException("Match not found.");
 
-    public async Task<List<AdminMatchPlayerDto>> GetMatchPlayersAsync(long matchId)
+    public async Task<List<MatchPlayerDto>> GetMatchPlayersAsync(long matchId)
     {
         await GetMatchAsync(matchId);
         return await _repository.GetMatchPlayersAsync(matchId);
+    }
+
+    public Task<List<AdminMatchDto>> GetAdminMatchesAsync() => _repository.GetAdminMatchesAsync(MaxMatches);
+
+    public async Task<AdminMatchDto> GetAdminMatchAsync(long matchId) =>
+        await _repository.GetAdminMatchAsync(matchId) ?? throw new NotFoundException("Match not found.");
+
+    public async Task<List<AdminMatchPlayerDto>> GetAdminMatchPlayersAsync(long matchId)
+    {
+        await GetMatchAsync(matchId);
+        return await _repository.GetAdminMatchPlayersAsync(matchId);
     }
 
     public Task<List<MatchTeamDto>> GetTeamsAsync() => _repository.GetTeamsAsync();
@@ -41,7 +52,7 @@ public class MatchService : IMatchService
     {
         CleanMatch(request);
         var matchId = await _repository.CreateMatchAsync(request);
-        return await GetMatchAsync(matchId);
+        return await GetAdminMatchAsync(matchId);
     }
 
     public async Task<AdminMatchDto> UpdateMatchAsync(long matchId, UpdateMatchRequest request)
@@ -49,7 +60,7 @@ public class MatchService : IMatchService
         CleanMatch(request);
         request.ScoreSummary = string.IsNullOrWhiteSpace(request.ScoreSummary) ? null : request.ScoreSummary.Trim();
         await _repository.UpdateMatchAsync(matchId, request);
-        return await GetMatchAsync(matchId);
+        return await GetAdminMatchAsync(matchId);
     }
 
     public async Task<List<AdminMatchPlayerDto>> SaveMatchPlayersAsync(long matchId, SaveMatchPlayersRequest request)
@@ -86,7 +97,7 @@ public class MatchService : IMatchService
             throw new ValidationAppException("Some players need fixing. Nothing was saved.", errors);
 
         await _repository.SaveMatchPlayersAsync(matchId, request.Players);
-        return await _repository.GetMatchPlayersAsync(matchId);
+        return await _repository.GetAdminMatchPlayersAsync(matchId);
     }
 
     private static void CleanMatch(CreateMatchRequest request)
