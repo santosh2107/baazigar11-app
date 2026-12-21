@@ -9,7 +9,7 @@ tabs, plus Notifications / Settings / Help & Support screens off the Profile men
 emulator. Use your machine's LAN IP instead for a physical device.
 
 **What's real vs. mock**: auth (request-otp / verify-otp / refresh / logout) and the Home and
-Match Details screens hit the real backend. My Games, History, Rewards and Notifications are empty-state /
+Match Details screens and the fantasy team screens hit the real backend. My Games, History, Rewards and Notifications are empty-state /
 mock placeholders — each says so in a code comment — because the fantasy/prediction/rewards engines
 ship in Sprint 2.
 

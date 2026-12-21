@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -8,8 +8,9 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { Loader } from '../../components/Loader';
 import { MatchStatusBadge } from '../../components/MatchStatusBadge';
+import { StartCountdown } from '../../components/StartCountdown';
 import { fetchMatch, fetchMatchPlayers } from '../../api/matches';
-import { useCountdown } from '../../hooks/useCountdown';
+import { fetchMyTeam } from '../../api/teams';
 import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
@@ -17,18 +18,24 @@ import type { Match, MatchPlayer, Team } from '../../types/cricket';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'MatchDetails'>;
 
-export function MatchDetailsScreen({ route }: Props) {
+export function MatchDetailsScreen({ navigation, route }: Props) {
   const { matchId } = route.params;
   const [match, setMatch] = useState<Match | null>(null);
   const [players, setPlayers] = useState<MatchPlayer[]>([]);
+  const [hasTeam, setHasTeam] = useState(false);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [loadedMatch, loadedPlayers] = await Promise.all([fetchMatch(matchId), fetchMatchPlayers(matchId)]);
+      const [loadedMatch, loadedPlayers, team] = await Promise.all([
+        fetchMatch(matchId),
+        fetchMatchPlayers(matchId),
+        fetchMyTeam(matchId),
+      ]);
       setMatch(loadedMatch);
       setPlayers(loadedPlayers);
+      setHasTeam(team !== null);
       setFailed(false);
     } catch {
       setFailed(true);
@@ -69,6 +76,16 @@ export function MatchDetailsScreen({ route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[colors.primary]} />}>
         {failed && <Text style={styles.error}>Couldn't update this match. Pull down to retry.</Text>}
         <MatchSummary match={match} onStart={load} />
+        {hasTeam ? (
+          <Button title="View my team" style={styles.action} onPress={() => navigation.navigate('MyTeam', { matchId })} />
+        ) : match.status === 'Upcoming' ? (
+          <Button
+            title="Create team"
+            style={styles.action}
+            disabled={!match.squadsReady}
+            onPress={() => navigation.navigate('TeamEditor', { matchId })}
+          />
+        ) : null}
         {players.length === 0 ? (
           <EmptyState icon="👥" title="Players not announced yet" description="Check back closer to the start of the match." />
         ) : (
@@ -82,15 +99,6 @@ export function MatchDetailsScreen({ route }: Props) {
 }
 
 function MatchSummary({ match, onStart }: { match: Match; onStart: () => void }) {
-  const countdown = useCountdown(match.startTimeUtc);
-  const isUpcoming = match.status === 'Upcoming';
-  const shouldHaveStarted = isUpcoming && countdown === 'now';
-
-  // The server decides when a match is live, so ask it again once the countdown ends.
-  useEffect(() => {
-    if (shouldHaveStarted) onStart();
-  }, [shouldHaveStarted, onStart]);
-
   const startTime = new Date(match.startTimeUtc).toLocaleString([], {
     weekday: 'short',
     day: 'numeric',
@@ -112,8 +120,8 @@ function MatchSummary({ match, onStart }: { match: Match; onStart: () => void })
       </View>
 
       {match.scoreSummary && <Text style={styles.score}>{match.scoreSummary}</Text>}
-      {isUpcoming && (
-        <Text style={styles.countdown}>{shouldHaveStarted ? 'Starting now' : `Starts in ${countdown}`}</Text>
+      {match.status === 'Upcoming' && (
+        <StartCountdown startTimeUtc={match.startTimeUtc} onEnd={onStart} style={styles.countdown} />
       )}
       {match.status === 'Cancelled' && <Text style={styles.detail}>This match was cancelled. No points are given.</Text>}
 
@@ -161,6 +169,7 @@ const styles = StyleSheet.create({
   score: { ...typography.h3, color: colors.primaryDark, textAlign: 'center', marginBottom: spacing.sm },
   countdown: { ...typography.bodyBold, color: colors.accent, textAlign: 'center', marginBottom: spacing.sm },
   detail: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xs },
+  action: { marginTop: spacing.md },
   teamCard: { marginTop: spacing.md },
   teamTitle: { ...typography.h3, color: colors.text },
   player: {

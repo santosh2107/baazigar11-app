@@ -8,6 +8,7 @@ import type { Match, MatchStatus } from '../src/types/cricket';
 
 const mockNavigate = jest.fn();
 jest.mock('../src/api/matches');
+jest.mock('../src/api/teams', () => ({ fetchMyTeam: jest.fn().mockResolvedValue(null) }));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
   useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),

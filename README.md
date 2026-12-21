@@ -8,7 +8,7 @@ virtual points.
 
 | App              | Stack                                         | Status (Sprint 1)                          |
 |------------------|------------------------------------------------|---------------------------------------------|
-| `gaming-backend` | ASP.NET Core Web API (.NET 8*), Clean Architecture modular monolith, Dapper + PostgreSQL, Redis, JWT, SignalR | Auth, roles, matches and squads — 27/27 tests pass |
+| `gaming-backend` | ASP.NET Core Web API (.NET 8*), Clean Architecture modular monolith, Dapper + PostgreSQL, Redis, JWT, SignalR | Auth, roles, matches, squads and fantasy teams — 50/50 tests pass |
 | `gaming-mobile`  | React Native + TypeScript                     | Splash, OTP auth, Home (live match data), My Games/Rewards/History/Profile tabs — type-checks clean, Jest passes |
 | `gaming-admin`   | React + TypeScript + Vite                     | Login, dashboard, user/role views, match management (real data), placeholder pages for later modules — builds clean |
 | `database`       | PostgreSQL 14+ schema + PL/pgSQL functions     | Schema, role seed, super-admin seed, all functions the backend calls |
@@ -37,7 +37,8 @@ architecture change now.
 
 Real in Sprint 1: registration/login/OTP/JWT/refresh/logout, role-based access, user profile,
 matches and squads (stored in PostgreSQL and entered in the admin panel until a cricket API is
-chosen), the admin Match Management screens, and the mobile Home and Match Details screens.
+chosen), the admin Match Management screens, the mobile Home and Match Details screens,
+and creating, editing and viewing a fantasy team.
 
 Mock/placeholder, each labeled in its own file or on-screen: fantasy contests, predictions,
 rewards/virtual points, notifications, reports, audit logs, settings. These ship with the fantasy

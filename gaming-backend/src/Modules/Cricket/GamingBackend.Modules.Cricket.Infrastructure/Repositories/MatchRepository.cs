@@ -4,9 +4,7 @@ using System.Text.Json.Serialization;
 using Dapper;
 using GamingBackend.Modules.Cricket.Application.Dtos;
 using GamingBackend.Modules.Cricket.Application.Interfaces;
-using GamingBackend.Shared.Common.Exceptions;
 using GamingBackend.Shared.Infrastructure.Database;
-using Npgsql;
 
 namespace GamingBackend.Modules.Cricket.Infrastructure.Repositories;
 
@@ -61,7 +59,7 @@ public class MatchRepository : IMatchRepository
         return teams.ToList();
     }
 
-    public Task<long> CreateMatchAsync(CreateMatchRequest request) => WithRulesAsync(connection =>
+    public Task<long> CreateMatchAsync(CreateMatchRequest request) => _connectionFactory.WithRulesAsync(connection =>
         connection.QuerySingleAsync<long>(
             "SELECT * FROM sp_create_match(@TeamAName, @TeamAShort, @TeamBName, @TeamBShort, @Format, @Venue, @StartTime, @AllowPastStart)",
             MatchParameters(request)));
@@ -73,13 +71,13 @@ public class MatchRepository : IMatchRepository
         parameters.Add("ScoreText", request.ScoreSummary, DbType.String);
         parameters.Add("Status", ToDb(request.Status), DbType.String);
 
-        return WithRulesAsync(connection => connection.ExecuteAsync(
+        return _connectionFactory.WithRulesAsync(connection => connection.ExecuteAsync(
             "SELECT sp_update_match(@MatchId, @TeamAName, @TeamAShort, @TeamBName, @TeamBShort, @Format, @Venue, @StartTime, @AllowPastStart, @ScoreText, @Status)",
             parameters));
     }
 
     public Task SaveMatchPlayersAsync(long matchId, IReadOnlyList<SquadPlayerInput> players) =>
-        WithRulesAsync(connection => connection.ExecuteAsync(
+        _connectionFactory.WithRulesAsync(connection => connection.ExecuteAsync(
             "SELECT sp_save_match_players(@MatchId, CAST(@Players AS jsonb))",
             new { MatchId = matchId, Players = JsonSerializer.Serialize(players, JsonOptions) }));
 
@@ -94,25 +92,6 @@ public class MatchRepository : IMatchRepository
         StartTime = request.StartTimeUtc!.Value.UtcDateTime,
         request.AllowPastStart
     });
-
-    /// <summary>Turns a rule broken inside a database function into the matching API error.</summary>
-    private async Task<T> WithRulesAsync<T>(Func<IDbConnection, Task<T>> action)
-    {
-        using var connection = _connectionFactory.CreateConnection();
-        try
-        {
-            return await action(connection);
-        }
-        catch (PostgresException ex) when (ex.SqlState is "GA400" or "GA404" or "GA409")
-        {
-            throw ex.SqlState switch
-            {
-                "GA404" => new NotFoundException(ex.MessageText),
-                "GA409" => new ConflictException(ex.MessageText),
-                _ => new ValidationAppException(ex.MessageText)
-            };
-        }
-    }
 
     private static string? ToDb(MatchStatus? status) => status?.ToString().ToLowerInvariant();
 

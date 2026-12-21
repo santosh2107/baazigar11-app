@@ -29,3 +29,12 @@ export interface MatchPlayer {
   role: PlayerRole;
   credits: number;
 }
+
+/** The user's fantasy team for one match. */
+export interface UserTeam {
+  playerIds: number[];
+  captainId: number;
+  viceCaptainId: number;
+  totalPoints: number;
+  updatedAtUtc: string;
+}

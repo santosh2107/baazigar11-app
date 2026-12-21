@@ -23,10 +23,10 @@ gaming-backend/
     Modules/Identity/*.Domain                        — User, Role, RefreshToken entities
     Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService
     Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup
-    Modules/Cricket/*.Application                    — match DTOs, MatchService, ICricketDataProvider (mock)
-    Modules/Cricket/*.Infrastructure                 — Dapper match repository
+    Modules/Cricket/*.Application                    — match and team DTOs, MatchService, UserTeamService, FantasyTeamRules, ICricketDataProvider (mock)
+    Modules/Cricket/*.Infrastructure                 — Dapper match and team repositories
   tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
-  tests/GamingBackend.Cricket.Tests/                 — match and squad validation tests
+  tests/GamingBackend.Cricket.Tests/                 — match, squad and fantasy team rule tests
 ```
 
 ## Local setup
