@@ -17,6 +17,10 @@ public static class DependencyInjection
         services.AddScoped<IUserTeamService, UserTeamService>();
         services.AddScoped<IResultRepository, ResultRepository>();
         services.AddScoped<IResultService, ResultService>();
+        services.AddScoped<IPredictionRepository, PredictionRepository>();
+        services.AddScoped<IPredictionService, PredictionService>();
+        services.AddScoped<IMyGamesRepository, MyGamesRepository>();
+        services.AddScoped<IMyGamesService, MyGamesService>();
 
         // Matches now come from our own database. The provider is the seam for the cricket API sync.
         services.AddSingleton<ICricketDataProvider, MockCricketDataProvider>();

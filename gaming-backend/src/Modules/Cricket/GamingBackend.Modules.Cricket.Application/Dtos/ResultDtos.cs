@@ -38,6 +38,9 @@ public class LeaderboardRowDto
 
 public class LeaderboardDto
 {
+    /// <summary>Everyone's own row comes on top of this, if it is lower.</summary>
+    public const int MaxRows = 100;
+
     /// <summary>How many users have a team for this match.</summary>
     public int Joined { get; set; }
     public GameMatchDto Match { get; set; } = new();

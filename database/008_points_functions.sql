@@ -91,6 +91,13 @@ BEGIN
         is_final = FALSE, updated_at = now()
     WHERE id = p_match_id;
 
+    -- Changing the toss or winner takes the points for it back until Finalize is pressed again.
+    UPDATE predictions SET status = 'pending', points = 0
+    WHERE match_id = p_match_id AND status <> 'pending' AND CASE question
+        WHEN 'winner' THEN (m.winner_id, m.no_winner) IS DISTINCT FROM (p_winner_id, p_no_winner)
+        ELSE (m.toss_winner_id, m.no_toss) IS DISTINCT FROM (p_toss_winner_id, p_no_toss)
+    END;
+
     PERFORM sp_recalculate_match(p_match_id);
 END;
 $$ LANGUAGE plpgsql;
@@ -113,11 +120,18 @@ BEGIN
     PERFORM sp_recalculate_match(p_match_id);
     UPDATE matches SET status = 'completed', is_final = TRUE, updated_at = now()
     WHERE id = p_match_id AND NOT is_final;
+    PERFORM sp_mark_predictions(p_match_id);
 END;
 $$ LANGUAGE plpgsql;
 
+-- The name other users see. Never the mobile number.
+CREATE OR REPLACE FUNCTION fn_player_name(u users)
+RETURNS TEXT AS $$
+    SELECT COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id);
+$$ LANGUAGE sql IMMUTABLE;
+
 -- The top teams, plus the user's own if it is lower. Equal points share a rank: 1, 1, 3.
--- Blocked users (status 2) are left out, and a mobile number is never used as a name.
+-- Blocked users (status 2) are left out.
 -- Only the teams that are shown get a rank, so a match with very many teams stays fast.
 CREATE OR REPLACE FUNCTION sp_get_leaderboard(p_match_id BIGINT, p_user_id BIGINT, p_limit INT)
 RETURNS TABLE (Rank INT, Name TEXT, Points NUMERIC, IsMe BOOLEAN, Joined INT) AS $$
@@ -137,7 +151,7 @@ RETURNS TABLE (Rank INT, Name TEXT, Points NUMERIC, IsMe BOOLEAN, Joined INT) AS
         FROM entries me
         WHERE me.user_id = p_user_id AND me.id NOT IN (SELECT id FROM top)
     )
-    SELECT s.rank, COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id), s.total_points, u.id = p_user_id,
+    SELECT s.rank, fn_player_name(u), s.total_points, u.id = p_user_id,
            (SELECT count(*)::INT FROM entries)
     FROM shown s
     JOIN users u ON u.id = s.user_id

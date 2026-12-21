@@ -8,9 +8,31 @@ RETURNS VARCHAR AS $$
     SELECT CASE WHEN p_status = 'upcoming' AND p_start_time <= now() THEN 'live' ELSE p_status END;
 $$ LANGUAGE sql STABLE;
 
--- CREATE OR REPLACE can't take columns away, so these are made again. The functions that use the view follow below.
+CREATE OR REPLACE FUNCTION fn_toss_lock_time(p_start_time TIMESTAMPTZ)
+RETURNS TIMESTAMPTZ AS $$
+    SELECT p_start_time - INTERVAL '60 minutes';
+$$ LANGUAGE sql STABLE;
+
+-- Whether the toss question has reached its lock. A later start time doesn't change that: the toss may be done already.
+CREATE OR REPLACE FUNCTION fn_toss_closed(m matches)
+RETURNS BOOLEAN AS $$
+    SELECT m.toss_closed OR now() >= fn_toss_lock_time(m.start_time);
+$$ LANGUAGE sql STABLE;
+
+-- Whether 'winner' or 'toss' can still be answered. A question never opens again once its result is entered.
+CREATE OR REPLACE FUNCTION fn_prediction_open(m matches, p_question TEXT)
+RETURNS BOOLEAN AS $$
+    SELECT fn_match_status(m.status, m.start_time) = 'upcoming' AND CASE p_question
+        WHEN 'winner' THEN m.winner_id IS NULL AND NOT m.no_winner
+        ELSE m.toss_winner_id IS NULL AND NOT m.no_toss AND NOT fn_toss_closed(m)
+    END;
+$$ LANGUAGE sql STABLE;
+
+-- CREATE OR REPLACE can't take columns or parameters away, so these are made again.
+-- The functions that use the view follow below.
 DROP VIEW IF EXISTS vw_matches CASCADE;
 DROP FUNCTION IF EXISTS sp_get_match_players(BIGINT);
+DROP FUNCTION IF EXISTS sp_update_match(BIGINT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, BOOLEAN, TEXT, TEXT);
 
 CREATE VIEW vw_matches AS
 SELECT
@@ -33,7 +55,8 @@ SELECT
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_a_id) AS TeamAPlayers,
     (SELECT count(*)::INT FROM match_players mp WHERE mp.match_id = m.id AND mp.team_id = m.team_b_id) AS TeamBPlayers,
     m.no_toss                                   AS NoToss,
-    m.no_winner                                 AS NoWinner
+    m.no_winner                                 AS NoWinner,
+    fn_toss_closed(m)                           AS TossClosed
 FROM matches m
 JOIN teams a ON a.id = m.team_a_id
 JOIN teams b ON b.id = m.team_b_id;
@@ -59,6 +82,11 @@ $$ LANGUAGE sql STABLE;
 CREATE OR REPLACE FUNCTION sp_get_match(p_match_id BIGINT)
 RETURNS SETOF vw_matches AS $$
     SELECT * FROM vw_matches v WHERE v.Id = p_match_id;
+$$ LANGUAGE sql STABLE;
+
+CREATE OR REPLACE FUNCTION sp_get_matches_by_id(p_match_ids BIGINT[])
+RETURNS SETOF vw_matches AS $$
+    SELECT * FROM vw_matches v WHERE v.Id = ANY (p_match_ids);
 $$ LANGUAGE sql STABLE;
 
 CREATE OR REPLACE FUNCTION sp_get_admin_matches(p_limit INT)
@@ -148,11 +176,12 @@ RETURNS BOOLEAN AS $$
 $$ LANGUAGE sql STABLE;
 
 -- p_status: NULL keeps the current status. 'upcoming' also restores a cancelled match.
+-- p_reopen_toss: TRUE opens a closed toss question again, if the start time is late enough.
 CREATE OR REPLACE FUNCTION sp_update_match(
     p_match_id BIGINT,
     p_team_a_name TEXT, p_team_a_short TEXT, p_team_b_name TEXT, p_team_b_short TEXT,
     p_format TEXT, p_venue TEXT, p_start_time TIMESTAMPTZ, p_allow_past_start BOOLEAN,
-    p_score_text TEXT, p_status TEXT
+    p_score_text TEXT, p_status TEXT, p_reopen_toss BOOLEAN DEFAULT FALSE
 )
 RETURNS VOID AS $$
 DECLARE
@@ -216,8 +245,14 @@ BEGIN
     UPDATE matches SET
         team_a_id = v_team_a, team_b_id = v_team_b, format = p_format, venue = p_venue,
         start_time = p_start_time, score_text = p_score_text, status = v_status,
-        toss_winner_id = m.toss_winner_id, winner_id = m.winner_id, updated_at = now()
+        toss_winner_id = m.toss_winner_id, winner_id = m.winner_id,
+        toss_closed = NOT p_reopen_toss AND fn_toss_closed(m),
+        updated_at = now()
     WHERE id = m.id;
+
+    IF 'cancelled' IN (m.status, v_status) THEN
+        PERFORM sp_mark_predictions(m.id);
+    END IF;
 EXCEPTION
     WHEN unique_violation THEN
         RAISE EXCEPTION USING ERRCODE = 'GA409', MESSAGE = 'These two teams already have a match at this time.';

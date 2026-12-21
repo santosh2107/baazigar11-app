@@ -6,6 +6,7 @@ import { ScreenContainer } from '../../components/ScreenContainer';
 import { MatchCard } from '../../components/MatchCard';
 import { EmptyState } from '../../components/EmptyState';
 import { Loader } from '../../components/Loader';
+import { Segments } from '../../components/Segments';
 import { colors } from '../../theme/colors';
 import { radii, spacing, typography } from '../../theme/spacing';
 import { fetchMatches } from '../../api/matches';
@@ -13,13 +14,13 @@ import type { MainStackParamList } from '../../navigation/MainNavigator';
 import type { Match, MatchStatus } from '../../types/cricket';
 import { useAuthStore } from '../../store/authStore';
 
-type TopTab = 'Fantasy' | 'Predict';
+const TOP_TABS = ['Fantasy', 'Predict'] as const;
 const STATUS_FILTERS: MatchStatus[] = ['Upcoming', 'Live', 'Completed'];
 
 export function HomeScreen() {
   const profile = useAuthStore((s) => s.profile);
   const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
-  const [topTab, setTopTab] = useState<TopTab>('Fantasy');
+  const [topTab, setTopTab] = useState<(typeof TOP_TABS)[number]>('Fantasy');
   const [statusFilter, setStatusFilter] = useState<MatchStatus>('Upcoming');
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,16 +75,7 @@ export function HomeScreen() {
           </View>
         </View>
 
-        <View style={styles.topTabs}>
-          {(['Fantasy', 'Predict'] as TopTab[]).map((tab) => (
-            <TouchableOpacity
-              key={tab}
-              style={[styles.topTab, topTab === tab && styles.topTabActive]}
-              onPress={() => setTopTab(tab)}>
-              <Text style={[styles.topTabText, topTab === tab && styles.topTabTextActive]}>{tab}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Segments options={TOP_TABS} selected={topTab} onSelect={setTopTab} style={styles.topTabs} />
       </View>
 
       <FlatList
@@ -117,7 +109,10 @@ export function HomeScreen() {
           </>
         }
         renderItem={({ item }) => (
-          <MatchCard match={item} onPress={() => navigation.navigate('MatchDetails', { matchId: item.id })} />
+          <MatchCard
+            match={item}
+            onPress={() => navigation.navigate(topTab === 'Predict' ? 'Predict' : 'MatchDetails', { matchId: item.id })}
+          />
         )}
         ListEmptyComponent={
           loading ? (
@@ -147,17 +142,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileIconText: { ...typography.bodyBold, color: colors.textInverse },
-  topTabs: {
-    flexDirection: 'row',
-    marginTop: spacing.md,
-    backgroundColor: colors.surfaceMuted,
-    borderRadius: radii.pill,
-    padding: 4,
-  },
-  topTab: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center', borderRadius: radii.pill },
-  topTabActive: { backgroundColor: colors.surface },
-  topTabText: { ...typography.bodyBold, color: colors.textMuted },
-  topTabTextActive: { color: colors.primary },
+  topTabs: { marginTop: spacing.md },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   banner: { backgroundColor: colors.navy, borderRadius: radii.lg, padding: spacing.lg, marginTop: spacing.md },
   bannerTitle: { ...typography.h3, color: colors.textInverse },

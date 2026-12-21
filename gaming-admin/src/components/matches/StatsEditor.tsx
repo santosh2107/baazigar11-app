@@ -140,6 +140,7 @@ export function StatsEditor({ match, players, readOnly, onSaved, onFinalized }: 
           <span className="match-note">
             Tick Played for everyone who took part. For a Test match, add both innings together. RO is for
             direct run-outs only. Points update each time you save. Press Finalize once the match is over and checked.
+            That also gives the points for predictions.
           </span>
         )}
         <ErrorBox errors={errors} />

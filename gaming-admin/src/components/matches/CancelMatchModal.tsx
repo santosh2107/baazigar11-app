@@ -15,6 +15,11 @@ export function CancelMatchModal({ match, onClose, onCancelled }: CancelMatchMod
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
+  const tossNote =
+    match.tossWinnerId !== null
+      ? "Toss predictions still count."
+      : `Toss predictions count only if you ${match.status === "Upcoming" ? "mark it live and " : ""}enter the toss winner first.`;
+
   const handleCancel = async () => {
     setErrors([]);
     setSaving(true);
@@ -30,7 +35,8 @@ export function CancelMatchModal({ match, onClose, onCancelled }: CancelMatchMod
     <Modal title="Cancel this match?" open onClose={onClose}>
       <div className="match-form">
         <div>
-          <strong>{match.title}</strong> will show as "Cancelled" in the app, and no points will be given.
+          <strong>{match.title}</strong> will show as "Cancelled" in the app. Its teams and winner predictions get no
+          points.{match.predictions > 0 && ` ${tossNote}`}
           {match.userTeams > 0 && ` Saved teams affected: ${match.userTeams}.`} You can restore it later.
         </div>
         <ErrorBox errors={errors} />

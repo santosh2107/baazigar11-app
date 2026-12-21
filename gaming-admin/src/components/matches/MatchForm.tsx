@@ -7,6 +7,7 @@ import { Select } from "../ui/Select";
 import "./matches.css";
 
 const FORMATS = ["T20", "ODI", "T10", "Test"];
+const TOSS_LOCK_MS = 60 * 60_000;
 
 interface MatchFormProps {
   match?: AdminMatch;
@@ -29,6 +30,7 @@ export function MatchForm({ match, teams, submitLabel, onSubmit }: MatchFormProp
     score: match?.scoreSummary ?? "",
   });
   const [pastConfirmed, setPastConfirmed] = useState(false);
+  const [reopenToss, setReopenToss] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -42,6 +44,9 @@ export function MatchForm({ match, teams, submitLabel, onSubmit }: MatchFormProp
   };
 
   const isPast = form.start !== "" && form.start !== savedStart && hasPassed(form.start);
+  const canReopenToss =
+    match !== undefined && match.tossClosed && match.tossWinnerId === null && !match.noToss &&
+    new Date(form.start).getTime() - TOSS_LOCK_MS > Date.now();
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -60,7 +65,7 @@ export function MatchForm({ match, teams, submitLabel, onSubmit }: MatchFormProp
         // The input has no seconds, so an untouched time is sent back exactly as it was saved.
         startTimeUtc: match && form.start === savedStart ? match.startTimeUtc : new Date(form.start).toISOString(),
         allowPastStart: isPast,
-        ...(match && { scoreSummary: form.score }),
+        ...(match && { scoreSummary: form.score, reopenToss: canReopenToss && reopenToss }),
       });
     } catch (error) {
       setErrors(apiErrors(error));
@@ -146,6 +151,14 @@ export function MatchForm({ match, teams, submitLabel, onSubmit }: MatchFormProp
         <label className="match-form-warning">
           <input type="checkbox" checked={pastConfirmed} onChange={(e) => setPastConfirmed(e.target.checked)} />
           This start time has already passed, so nobody will be able to create a team or predict. Go ahead anyway.
+        </label>
+      )}
+
+      {canReopenToss && (
+        <label className="match-form-warning">
+          <input type="checkbox" checked={reopenToss} onChange={(e) => setReopenToss(e.target.checked)} />
+          The toss question has closed, and a later start doesn't open it again. If the toss hasn't been done yet, tick
+          this to open it until 60 minutes before the start.
         </label>
       )}
 

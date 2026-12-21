@@ -13,6 +13,7 @@ import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer } from '../../types/cricket';
+import { saveProblem } from '../../utils/errors';
 import { nextProblem } from '../../utils/teamRules';
 import { ChooseCaptains } from './ChooseCaptains';
 import { PickPlayers } from './PickPlayers';
@@ -138,7 +139,7 @@ export function TeamEditorScreen({ navigation, route }: Props) {
       await saveMyTeam(matchId, { playerIds, captainId, viceCaptainId });
       setSaved(true);
     } catch (error: any) {
-      setMessage(error?.response?.data?.message ?? "Couldn't save. Check your internet connection and try again.");
+      setMessage(saveProblem(error));
       if (error?.response) {
         // Refused: the match or its players may have changed, so show what the server has now.
         setStep('players');

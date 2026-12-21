@@ -23,16 +23,16 @@ gaming-backend/
     Modules/Identity/*.Domain                        — User, Role, RefreshToken entities
     Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService
     Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup
-    Modules/Cricket/*.Application                    — match and team DTOs, MatchService, UserTeamService, FantasyTeamRules, ICricketDataProvider (mock)
-    Modules/Cricket/*.Infrastructure                 — Dapper match and team repositories
+    Modules/Cricket/*.Application                    — DTOs, services for matches, teams, results, predictions and My Games, FantasyTeamRules, ICricketDataProvider (mock)
+    Modules/Cricket/*.Infrastructure                 — Dapper repositories
   tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
-  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team and result rule tests
+  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team, result and prediction tests
 ```
 
 ## Local setup
 
 1. **Database + Redis** — from the repo root, run `docker compose up -d`. This starts PostgreSQL 17
-   (host port `5433`) and Redis 7 (host port `6380`) in containers, and auto-runs the four scripts
+   (host port `5433`) and Redis 7 (host port `6380`) in containers, and auto-runs the scripts
    in `../database/` on first boot. See `../docker-compose.yml` and `../database/README.md`.
 2. **Config** — `appsettings.Development.json` already points at the Docker containers
    (`ConnectionStrings:Postgres` on port 5433, `ConnectionStrings:Redis` on port 6380) with the

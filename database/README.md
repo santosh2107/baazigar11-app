@@ -27,24 +27,29 @@ docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/006_match_functions.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/007_user_team_functions.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/008_points_functions.sql
+docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/009_prediction_functions.sql
 ```
 
-When `006`, `007` or `008` change, run all three again. They only create functions and views, so repeating them is safe
-and no data is lost.
+When any of `006` to `009` changes, run all four again, in order. They only create functions and views, so repeating them
+is safe and no data is lost.
 
-If `005_game_tables.sql` was already run before `008` existed, don't run it again. Add its two newer columns,
-then run `006`, `007` and `008`:
+If an older version of `005_game_tables.sql` was already run, don't run it again. Add the columns that are missing, then run
+`006` to `009`:
 
 ```sql
+-- Came with 008
 ALTER TABLE matches
   ADD COLUMN no_toss BOOLEAN NOT NULL DEFAULT FALSE,
   ADD COLUMN no_winner BOOLEAN NOT NULL DEFAULT FALSE,
   ADD CONSTRAINT ck_matches_no_toss CHECK (NOT no_toss OR toss_winner_id IS NULL),
   ADD CONSTRAINT ck_matches_no_winner CHECK (NOT no_winner OR winner_id IS NULL);
+-- Came with 009
+ALTER TABLE matches ADD COLUMN toss_closed BOOLEAN NOT NULL DEFAULT FALSE;
 ```
 
-`tests/points_test.sql` checks the scoring rules against a worked example. It rolls everything back, so it is safe to run
-on any local database, and it never runs automatically.
+`tests/points_test.sql` checks the scoring rules against a worked example, and `tests/predictions_test.sql` checks when the
+questions close, how answers are marked, the overall leaderboard and My Games. Both roll everything back, so they are safe to
+run on any local database, and they never run automatically.
 
 Sample matches for local testing are in `sample/sample_matches.sql`. They never load automatically; run the file the same way.
 
@@ -64,6 +69,7 @@ psql -d baazigar11_dev -f 005_game_tables.sql
 psql -d baazigar11_dev -f 006_match_functions.sql
 psql -d baazigar11_dev -f 007_user_team_functions.sql
 psql -d baazigar11_dev -f 008_points_functions.sql
+psql -d baazigar11_dev -f 009_prediction_functions.sql
 ```
 
 ## Script reference
@@ -73,9 +79,10 @@ psql -d baazigar11_dev -f 008_points_functions.sql
 - `003_seed_super_admin.sql` — seeds one admin login for the admin panel (`superadmin@baazigar11.dev` / `Admin@123`). **Change this password before sharing the environment.**
 - `004_stored_procedures.sql` — PL/pgSQL functions used by `GamingBackend.Modules.Identity.Infrastructure` (Dapper calls these via `SELECT * FROM fn_name(...)`; no ad-hoc SQL is issued from C#).
 - `005_game_tables.sql` — tables: `teams`, `players`, `matches`, `match_players`, `user_teams`, `user_team_players`, `predictions`, `sync_logs`.
-- `006_match_functions.sql` — match and squad functions used by `GamingBackend.Modules.Cricket.Infrastructure`. Broken rules are raised as `GA400`, `GA404` or `GA409`, which the API returns as a clear message.
+- `006_match_functions.sql` — match and squad functions used by `GamingBackend.Modules.Cricket.Infrastructure`, and when each prediction question closes. Broken rules are raised as `GA400`, `GA404` or `GA409`, which the API returns as a clear message.
 - `007_user_team_functions.sql` — reads and saves a user's fantasy team, and refuses a save once the match has started.
 - `008_points_functions.sql` — saves player stats, toss and winner, works out all points from the stats, finalizes a match, and ranks its users.
+- `009_prediction_functions.sql` — reads, saves and marks the answers to the two questions of a match, ranks users over all matches, and lists a user's games.
 
 Point `gaming-backend/src/Api/GamingBackend.Api/appsettings.Development.json`'s `ConnectionStrings:Postgres`
 at this database — already defaults to the Docker container (port `5433`, `postgres`/`postgres`).

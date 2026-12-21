@@ -7,7 +7,6 @@ namespace GamingBackend.Modules.Cricket.Application.Services;
 /// <summary>Checks typed stats. The points themselves are worked out in database/008_points_functions.sql.</summary>
 public class ResultService : IResultService
 {
-    private const int LeaderboardSize = 100;
     private const int MaxStat = 999;
 
     private readonly IMatchService _matches;
@@ -47,7 +46,7 @@ public class ResultService : IResultService
     public async Task<LeaderboardDto> GetLeaderboardAsync(long matchId, long userId)
     {
         var match = await _matches.GetMatchAsync(matchId);
-        var (joined, rows) = await _results.GetLeaderboardAsync(matchId, userId, LeaderboardSize);
+        var (joined, rows) = await _results.GetLeaderboardAsync(matchId, userId, LeaderboardDto.MaxRows);
         var hasRanks = match.Status is MatchStatus.Live or MatchStatus.Completed;
         return new LeaderboardDto { Joined = joined, Match = match, Rows = hasRanks ? rows : new List<LeaderboardRowDto>() };
     }

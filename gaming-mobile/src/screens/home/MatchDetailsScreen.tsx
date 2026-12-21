@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
+import { MatchResult } from '../../components/MatchResult';
 import { MatchStatusBadge } from '../../components/MatchStatusBadge';
 import { PointsNote } from '../../components/PointsNote';
 import { StartCountdown } from '../../components/StartCountdown';
@@ -17,7 +18,7 @@ import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
 import { spacing, typography } from '../../theme/spacing';
 import type { Match, MatchPlayer, Team } from '../../types/cricket';
-import { formatPoints, hasStarted } from '../../utils/points';
+import { formatDateTime, formatPoints, hasStarted } from '../../utils/points';
 
 type Props = NativeStackScreenProps<MainStackParamList, 'MatchDetails'>;
 
@@ -69,14 +70,22 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
             onPress={() => navigation.navigate('TeamEditor', { matchId })}
           />
         ) : null}
-        {match.status !== 'Cancelled' && (
+        <View style={styles.moreActions}>
           <Button
-            title="Leaderboard"
+            title={match.status === 'Upcoming' ? 'Predict' : 'My predictions'}
             variant="secondary"
-            style={styles.action}
-            onPress={() => navigation.navigate('MatchLeaderboard', { matchId })}
+            style={styles.moreAction}
+            onPress={() => navigation.navigate('Predict', { matchId })}
           />
-        )}
+          {match.status !== 'Cancelled' && (
+            <Button
+              title="Leaderboard"
+              variant="secondary"
+              style={styles.moreAction}
+              onPress={() => navigation.navigate('MatchLeaderboard', { matchId })}
+            />
+          )}
+        </View>
         {players.length === 0 ? (
           <EmptyState
             icon="👥"
@@ -99,14 +108,6 @@ export function MatchDetailsScreen({ navigation, route }: Props) {
 }
 
 function MatchSummary({ match, onStart }: { match: Match; onStart: () => void }) {
-  const startTime = new Date(match.startTimeUtc).toLocaleString([], {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-
   return (
     <Card>
       <View style={styles.row}>
@@ -124,30 +125,15 @@ function MatchSummary({ match, onStart }: { match: Match; onStart: () => void })
         <StartCountdown startTimeUtc={match.startTimeUtc} onEnd={onStart} style={styles.countdown} />
       )}
       {match.status === 'Cancelled' && (
-        <Text style={styles.detail}>This match was cancelled. No points are given.</Text>
+        <Text style={styles.detail}>This match was cancelled. Teams get no points.</Text>
       )}
 
-      <Text style={styles.detail}>🗓 {startTime}</Text>
+      <Text style={styles.detail}>🗓 {formatDateTime(match.startTimeUtc)}</Text>
       <Text style={styles.detail}>📍 {match.venue}</Text>
-      <ResultLine label="Toss won by" match={match} teamId={match.tossWinnerId} none={match.noToss && 'No toss'} />
-      <ResultLine label="Match won by" match={match} teamId={match.winnerId} none={match.noWinner && 'No winner'} />
+      <MatchResult match={match} style={styles.detail} />
       <PointsNote match={match} style={styles.detail} />
     </Card>
   );
-}
-
-interface ResultLineProps {
-  label: string;
-  match: Match;
-  teamId: number | null;
-  none: string | false;
-}
-
-/** Shows nothing until the admin has entered it. */
-function ResultLine({ label, match, teamId, none }: ResultLineProps) {
-  const winner = [match.teamA, match.teamB].find((team) => team.id === teamId);
-  if (!winner && !none) return null;
-  return <Text style={styles.detail}>{winner ? `${label} ${winner.name}` : none}</Text>;
 }
 
 function TeamPlayers({ team, players, showPoints }: { team: Team; players: MatchPlayer[]; showPoints: boolean }) {
@@ -185,6 +171,8 @@ const styles = StyleSheet.create({
   countdown: { ...typography.bodyBold, color: colors.accent, textAlign: 'center', marginBottom: spacing.sm },
   detail: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xs },
   action: { marginTop: spacing.md },
+  moreActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  moreAction: { flex: 1 },
   teamCard: { marginTop: spacing.md },
   teamTitle: { ...typography.h3, color: colors.text },
   player: {

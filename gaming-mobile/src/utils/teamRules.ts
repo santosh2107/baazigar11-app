@@ -13,8 +13,8 @@ export const ROLE_NAMES: Record<PlayerRole, string> = {
   BOWL: 'bowler',
 };
 
-export const teamOf = (player: MatchPlayer, { teamA, teamB }: Match): Team =>
-  player.teamId === teamA.id ? teamA : teamB;
+export const teamOf = ({ teamId }: { teamId: number }, { teamA, teamB }: Match): Team =>
+  teamId === teamA.id ? teamA : teamB;
 
 export const totalCredits = (players: MatchPlayer[]) => players.reduce((sum, player) => sum + player.credits, 0);
 

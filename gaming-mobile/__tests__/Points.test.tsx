@@ -1,6 +1,7 @@
 import React from 'react';
-import { AppState, Text, TouchableOpacity } from 'react-native';
-import ReactTestRenderer, { act } from 'react-test-renderer';
+import { AppState } from 'react-native';
+import { act } from 'react-test-renderer';
+import { close, match, open, tap, text } from '../jest/screen';
 import { fetchLeaderboard } from '../src/api/leaderboard';
 import { fetchMatch, fetchMatches, fetchMatchPlayers } from '../src/api/matches';
 import { fetchMyTeam } from '../src/api/teams';
@@ -13,29 +14,13 @@ import type { LeaderboardRow, Match, MatchPlayer } from '../src/types/cricket';
 jest.mock('../src/api/matches');
 jest.mock('../src/api/teams');
 jest.mock('../src/api/leaderboard');
+jest.mock('../src/api/predictions');
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: (effect: () => void) => require('react').useEffect(effect, [effect]),
 }));
 
 const MINUTE = 60_000;
-const live: Match = {
-  id: 1,
-  title: 'India vs Australia',
-  format: 'T20',
-  teamA: { id: 1, name: 'India', shortName: 'IND' },
-  teamB: { id: 2, name: 'Australia', shortName: 'AUS' },
-  startTimeUtc: new Date(Date.now() - 3600_000).toISOString(),
-  status: 'Live',
-  scoreSummary: null,
-  venue: 'Mumbai',
-  tossWinnerId: null,
-  noToss: false,
-  winnerId: null,
-  noWinner: false,
-  isFinal: false,
-  updatedAtUtc: new Date().toISOString(),
-  squadsReady: true,
-};
+const live = match({ status: 'Live', startTimeUtc: new Date(Date.now() - 3600_000).toISOString() });
 const final: Match = { ...live, status: 'Completed', isFinal: true };
 const player = (playerId: number, name: string, points: number, inPlayingXi: boolean | null = true): MatchPlayer => ({
   playerId,
@@ -56,25 +41,8 @@ const row = (rank: number, name: string, points: number, isMe = false): Leaderbo
 
 const navigation = { navigate: jest.fn() };
 const props = { navigation, route: { params: { matchId: 1 } } } as any;
-let screen: ReactTestRenderer.ReactTestRenderer;
 let changeAppState: (state: string) => void;
 
-const open = (element: React.ReactElement) =>
-  act(async () => {
-    screen = ReactTestRenderer.create(element);
-  });
-const text = () =>
-  screen.root
-    .findAllByType(Text)
-    .map((node) => [node.props.children].flat().join(''))
-    .join('\n');
-const tap = (label: string) =>
-  act(async () =>
-    screen.root
-      .findAllByType(TouchableOpacity)
-      .find((node) => node.findAllByType(Text).some((t) => t.props.children === label))!
-      .props.onPress(),
-  );
 const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
 
 beforeEach(() => {
@@ -96,7 +64,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
-  act(() => screen.unmount());
+  close();
   jest.useRealTimers();
 });
 
@@ -167,9 +135,9 @@ describe('refreshing', () => {
     await wait(3 * MINUTE);
     expect(fetchMatch).toHaveBeenCalledTimes(1);
     jest.mocked(fetchMatch).mockResolvedValue(live);
-    act(() => screen.unmount());
+    close();
     await open(<MyTeamScreen {...props} />);
-    act(() => screen.unmount());
+    close();
     await wait(3 * MINUTE);
     expect(fetchMatch).toHaveBeenCalledTimes(2);
   });

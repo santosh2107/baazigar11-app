@@ -90,8 +90,8 @@ function Editor({ matchId }: { matchId: string }) {
 
   const hint = {
     Upcoming: match.squadsReady
-      ? "Players are ready. Users can create teams until the match starts."
-      : "Users can create teams once both sides have at least 11 players.",
+      ? "Players are ready. Users can create teams and predict until the match starts."
+      : "Users can predict now, and create teams once both sides have at least 11 players.",
     Live: "The match has started, so teams and predictions are locked. Enter the stats below.",
     Completed: match.isFinal
       ? "This match is finished and the points are final."

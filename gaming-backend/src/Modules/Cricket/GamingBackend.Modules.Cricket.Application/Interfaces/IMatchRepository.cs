@@ -5,6 +5,8 @@ namespace GamingBackend.Modules.Cricket.Application.Interfaces;
 public interface IMatchRepository
 {
     Task<List<GameMatchDto>> GetMatchesAsync(MatchStatus? status, int limit);
+    /// <summary>In no particular order.</summary>
+    Task<List<GameMatchDto>> GetMatchesAsync(IReadOnlyCollection<long> matchIds);
     Task<GameMatchDto?> GetMatchAsync(long matchId);
     Task<List<MatchPlayerDto>> GetMatchPlayersAsync(long matchId);
 

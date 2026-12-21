@@ -29,6 +29,8 @@ export interface AdminMatch {
   winnerId: number | null;
   noWinner: boolean;
   isFinal: boolean;
+  /** The toss question has reached its lock. A later start time alone doesn't open it again. */
+  tossClosed: boolean;
   updatedAtUtc: string;
   squadsReady: boolean;
   teamAPlayers: number;
@@ -79,6 +81,7 @@ export interface MatchInput {
   venue: string;
   startTimeUtc: string;
   allowPastStart: boolean;
+  reopenToss?: boolean;
   scoreSummary?: string | null;
   status?: MatchStatus;
 }

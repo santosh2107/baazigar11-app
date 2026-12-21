@@ -48,6 +48,8 @@ public class AdminMatchDto : GameMatchDto
     public int TeamBPlayers { get; set; }
     public int UserTeams { get; set; }
     public int Predictions { get; set; }
+    /// <summary>True once the toss question has reached its lock. A later start time alone doesn't open it again.</summary>
+    public bool TossClosed { get; set; }
 }
 
 public class MatchPlayerDto
@@ -113,6 +115,9 @@ public class UpdateMatchRequest : CreateMatchRequest
 
     [StringLength(150, ErrorMessage = "The score can have up to 150 characters.")]
     public string? ScoreSummary { get; set; }
+
+    /// <summary>Opens the closed toss question again after a delay. Only for a toss that hasn't been done yet.</summary>
+    public bool ReopenToss { get; set; }
 }
 
 public class SquadPlayerInput

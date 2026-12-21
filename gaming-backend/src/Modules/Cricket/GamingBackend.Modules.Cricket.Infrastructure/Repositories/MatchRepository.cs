@@ -34,6 +34,15 @@ public class MatchRepository : IMatchRepository
         return rows.Select(ToDto<GameMatchDto>).ToList();
     }
 
+    public async Task<List<GameMatchDto>> GetMatchesAsync(IReadOnlyCollection<long> matchIds)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var rows = await connection.QueryAsync<MatchRow>(
+            "SELECT * FROM sp_get_matches_by_id(CAST(@MatchIds AS BIGINT[]))",
+            new { MatchIds = PostgresArray.From(matchIds) });
+        return rows.Select(ToDto<GameMatchDto>).ToList();
+    }
+
     public async Task<GameMatchDto?> GetMatchAsync(long matchId)
     {
         using var connection = _connectionFactory.CreateConnection();
@@ -85,10 +94,11 @@ public class MatchRepository : IMatchRepository
         parameters.Add("MatchId", matchId);
         parameters.Add("ScoreText", request.ScoreSummary, DbType.String);
         parameters.Add("Status", ToDb(request.Status), DbType.String);
+        parameters.Add("ReopenToss", request.ReopenToss);
 
         return _connectionFactory.WithRulesAsync(connection => connection.ExecuteAsync(
             "SELECT sp_update_match(@MatchId, @TeamAName, @TeamAShort, @TeamBName, @TeamBShort, " +
-            "@Format, @Venue, @StartTime, @AllowPastStart, @ScoreText, @Status)",
+            "@Format, @Venue, @StartTime, @AllowPastStart, @ScoreText, @Status, @ReopenToss)",
             parameters));
     }
 
@@ -146,6 +156,7 @@ public class MatchRepository : IMatchRepository
         match.TeamBPlayers = row.TeamBPlayers;
         match.UserTeams = row.UserTeams;
         match.Predictions = row.Predictions;
+        match.TossClosed = row.TossClosed;
         return match;
     }
 
@@ -168,6 +179,7 @@ public class MatchRepository : IMatchRepository
         public long? WinnerId { get; set; }
         public bool NoToss { get; set; }
         public bool NoWinner { get; set; }
+        public bool TossClosed { get; set; }
         public bool IsFinal { get; set; }
         public DateTime UpdatedAtUtc { get; set; }
         public int TeamAPlayers { get; set; }

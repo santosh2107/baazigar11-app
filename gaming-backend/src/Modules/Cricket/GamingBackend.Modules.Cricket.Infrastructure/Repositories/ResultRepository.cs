@@ -36,18 +36,8 @@ public class ResultRepository : IResultRepository
             "SELECT sp_finalize_match(@MatchId)",
             new { MatchId = matchId }));
 
-    public async Task<(int Joined, List<LeaderboardRowDto> Rows)> GetLeaderboardAsync(long matchId, long userId, int limit)
-    {
-        using var connection = _connectionFactory.CreateConnection();
-        var rows = (await connection.QueryAsync<Row>(
+    public Task<(int Joined, List<LeaderboardRowDto> Rows)> GetLeaderboardAsync(long matchId, long userId, int limit) =>
+        _connectionFactory.QueryLeaderboardAsync(
             "SELECT * FROM sp_get_leaderboard(@MatchId, @UserId, @Limit)",
-            new { MatchId = matchId, UserId = userId, Limit = limit })).ToList();
-        return (rows.FirstOrDefault()?.Joined ?? 0, rows.ToList<LeaderboardRowDto>());
-    }
-
-    /// <summary>Every row also carries how many teams there are in total.</summary>
-    private sealed class Row : LeaderboardRowDto
-    {
-        public int Joined { get; set; }
-    }
+            new { MatchId = matchId, UserId = userId, Limit = limit });
 }

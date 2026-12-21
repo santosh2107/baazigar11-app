@@ -8,8 +8,8 @@ virtual points.
 
 | App              | Stack                                         | Status (Sprint 1)                          |
 |------------------|------------------------------------------------|---------------------------------------------|
-| `gaming-backend` | ASP.NET Core Web API (.NET 8*), Clean Architecture modular monolith, Dapper + PostgreSQL, Redis, JWT, SignalR | Auth, roles, matches, squads, fantasy teams, points and leaderboards — 63/63 tests pass |
-| `gaming-mobile`  | React Native + TypeScript                     | Splash, OTP auth, Home (live match data), fantasy team, My Games/Rewards/Leaderboard/Profile tabs — type-checks clean, Jest passes |
+| `gaming-backend` | ASP.NET Core Web API (.NET 8*), Clean Architecture modular monolith, Dapper + PostgreSQL, Redis, JWT, SignalR | Auth, roles, matches, squads, fantasy teams, points, predictions, My Games and leaderboards — 74/74 tests pass |
+| `gaming-mobile`  | React Native + TypeScript                     | Splash, OTP auth, Home (live match data), fantasy team, predictions, My Games/Rewards/Leaderboard/Profile tabs — type-checks clean, Jest passes |
 | `gaming-admin`   | React + TypeScript + Vite                     | Login, dashboard, user/role views, match management with stats and results (real data), placeholder pages for later modules — builds clean |
 | `database`       | PostgreSQL 14+ schema + PL/pgSQL functions     | Schema, role seed, super-admin seed, all functions the backend calls |
 
@@ -20,7 +20,7 @@ architecture change now.
 ## Quick start
 
 1. **Database + Redis**: `docker compose up -d` (from this folder). This starts PostgreSQL 17 and
-   Redis 7 in containers and auto-runs the four scripts in `database/` on first boot — no manual
+   Redis 7 in containers and auto-runs the scripts in `database/` on first boot — no manual
    install needed. See `docker-compose.yml` and `database/README.md`.
 2. **Backend**: `gaming-backend/README.md` — points at the Docker containers by default, then
    `dotnet run`.
@@ -38,8 +38,8 @@ architecture change now.
 Real in Sprint 1: registration/login/OTP/JWT/refresh/logout, role-based access, user profile,
 matches and squads (stored in PostgreSQL and entered in the admin panel until a cricket API is
 chosen), the admin Match Management screens, the mobile Home and Match Details screens,
-creating, editing and viewing a fantasy team, player stats and points, and match leaderboards.
+creating, editing and viewing a fantasy team, player stats and points, match leaderboards,
+predicting the match and toss winner with an overall leaderboard, and My Games.
 
-Mock/placeholder, each labeled in its own file or on-screen: fantasy contests, predictions,
-rewards/virtual points, notifications, reports, audit logs, settings. These ship with the fantasy
-and prediction engines in Sprint 2 — this sprint intentionally stops at the foundation.
+Mock/placeholder, each labeled in its own file or on-screen: fantasy contests, the admin Predictions
+page, rewards/virtual points, notifications, reports, audit logs, settings.

@@ -9,10 +9,9 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { LoadFailed } from '../../components/LoadFailed';
 import { Loader } from '../../components/Loader';
-import { MatchStatusBadge } from '../../components/MatchStatusBadge';
+import { MatchHeader } from '../../components/MatchHeader';
 import { PointsNote } from '../../components/PointsNote';
 import { ScreenContainer } from '../../components/ScreenContainer';
-import { StartCountdown } from '../../components/StartCountdown';
 import { useMatchData } from '../../hooks/useMatchData';
 import type { MainStackParamList } from '../../navigation/MainNavigator';
 import { colors } from '../../theme/colors';
@@ -67,13 +66,8 @@ export function MyTeamScreen({ navigation, route }: Props) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}>
         {failed && <Text style={styles.error}>Couldn't update your team. Pull down to retry.</Text>}
         <Card>
-          <View style={styles.row}>
-            <Text style={styles.title}>{match.title}</Text>
-            <MatchStatusBadge status={match.status} />
-          </View>
-          {isOpen ? (
-            <StartCountdown startTimeUtc={match.startTimeUtc} onEnd={load} style={styles.countdown} />
-          ) : (
+          <MatchHeader match={match} onStart={load} />
+          {!isOpen && (
             <Text style={styles.detail}>
               {match.status === 'Cancelled' ? 'No points are given.' : 'Your team is locked.'}
             </Text>
@@ -126,9 +120,6 @@ export function MyTeamScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   error: { ...typography.caption, color: colors.danger, marginBottom: spacing.sm },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  title: { ...typography.h3, color: colors.text, flex: 1 },
-  countdown: { ...typography.bodyBold, color: colors.accent, marginTop: spacing.xs },
   total: { ...typography.h2, color: colors.primaryDark, marginTop: spacing.sm },
   detail: { ...typography.caption, color: colors.textMuted, marginTop: spacing.xs },
   group: { marginTop: spacing.md },

@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS matches (
     winner_id       BIGINT NULL,
     no_toss         BOOLEAN NOT NULL DEFAULT FALSE, -- admin confirmed there was none; NULL winner alone = not entered
     no_winner       BOOLEAN NOT NULL DEFAULT FALSE,
+    toss_closed     BOOLEAN NOT NULL DEFAULT FALSE, -- keeps the toss question closed when the start is delayed after it closed
     is_final        BOOLEAN NOT NULL DEFAULT FALSE,
     auto_sync       BOOLEAN NOT NULL DEFAULT TRUE, -- off = the cricket API must not overwrite this match
     api_id          VARCHAR(50) NULL UNIQUE,

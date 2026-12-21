@@ -57,9 +57,44 @@ export interface LeaderboardRow {
   isMe: boolean;
 }
 
-/** The top 100 of a match, plus the user's own row if it is lower. */
-export interface Leaderboard {
+/** The top 100, plus the user's own row if it is lower. */
+export interface Ranking {
   joined: number;
-  match: Match;
   rows: LeaderboardRow[];
+}
+
+export interface Leaderboard extends Ranking {
+  match: Match;
+}
+
+/** Void: the question got no result, so the answer doesn't count. */
+export type AnswerStatus = 'Pending' | 'Correct' | 'Wrong' | 'Void';
+
+/** The team the user chose for one question. */
+export interface Answer {
+  teamId: number;
+  status: AnswerStatus;
+  points: number;
+}
+
+export interface Question {
+  isOpen: boolean;
+  locksAtUtc: string;
+  answer: Answer | null;
+}
+
+/** Who wins the match, and who wins the toss. */
+export interface Predictions {
+  match: Match;
+  winner: Question;
+  toss: Question;
+}
+
+/** What the user has in one match. Everything except the match can be null, but never all of it. */
+export interface MyGame {
+  match: Match;
+  /** Points and rank are null before the match starts, and when it was cancelled. */
+  team: { points: number | null; rank: number | null } | null;
+  winner: Answer | null;
+  toss: Answer | null;
 }
