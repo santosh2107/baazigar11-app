@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, Linking } from 'react-native';
 import { act } from 'react-test-renderer';
 import { close, field, open, tap, text, type } from '../jest/screen';
-import { logout } from '../src/api/auth';
+import { fetchProfile, logout } from '../src/api/auth';
 import { deleteAccount, fetchMyPoints, updateName } from '../src/api/profile';
 import { EditNameScreen } from '../src/screens/EditNameScreen';
 import { HelpSupportScreen } from '../src/screens/HelpSupportScreen';
@@ -31,6 +31,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   signIn();
   (fetchMyPoints as jest.Mock).mockResolvedValue({ fantasyPoints: 160.5, predictionPoints: 30, totalPoints: 190.5 });
+  (fetchProfile as jest.Mock).mockResolvedValue(profile);
 });
 afterEach(async () => {
   if (opened) await close();
@@ -63,6 +64,24 @@ describe('profile', () => {
     expect(text()).toContain('190.5');
     expect(text()).toContain('🏏 Fantasy 160.5');
     expect(text()).toContain('🎯 Predictions 30');
+  });
+
+  it('takes the name from the server, as it may have been changed on another phone', async () => {
+    (fetchProfile as jest.Mock).mockResolvedValue({ ...profile, fullName: 'Asha Rao' });
+    await show(<ProfileScreen {...props()} />);
+    expect(text()).toContain('Asha Rao');
+    expect(useAuthStore.getState().profile?.fullName).toBe('Asha Rao');
+  });
+
+  it('keeps the saved name when the server profile does not load, or is for another account', async () => {
+    (fetchProfile as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+    await show(<ProfileScreen {...props()} />);
+    expect(text()).toContain('190.5');
+    expect(useAuthStore.getState().profile?.fullName).toBe('Asha');
+    await close();
+    (fetchProfile as jest.Mock).mockResolvedValue({ ...profile, id: 8, fullName: 'Someone Else' });
+    await show(<ProfileScreen {...props()} />);
+    expect(useAuthStore.getState().profile?.fullName).toBe('Asha');
   });
 
   it('says when the points could not load, and tries again on a tap', async () => {

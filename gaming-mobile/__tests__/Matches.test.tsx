@@ -32,6 +32,27 @@ test('Home starts on Upcoming and opens the tapped match', async () => {
   expect(mockNavigate).toHaveBeenLastCalledWith('Predict', { matchId: 7 });
 });
 
+test('Home asks again when a listed match reaches its start time, so it moves to Live by itself', async () => {
+  jest.useFakeTimers();
+  try {
+    jest.mocked(fetchMatches).mockClear();
+    const soon = match({ id: 7, title: 'Match 7', startTimeUtc: new Date(Date.now() + 2000).toISOString() });
+    jest.mocked(fetchMatches).mockResolvedValueOnce([soon]).mockResolvedValue([]);
+    await open(<HomeScreen />);
+    expect(text()).toContain('Match 7');
+    await act(async () => jest.advanceTimersByTime(1500));
+    expect(fetchMatches).toHaveBeenCalledTimes(1);
+    await act(async () => jest.advanceTimersByTime(6000));
+    expect(fetchMatches).toHaveBeenCalledTimes(2);
+    expect(fetchMatches).toHaveBeenLastCalledWith('Upcoming');
+    expect(text()).not.toContain('Match 7');
+    await act(async () => jest.advanceTimersByTime(60000));
+    expect(fetchMatches).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 test('Home ignores a slow answer for a tab the user has left', async () => {
   let finishUpcoming: (matches: Match[]) => void = () => {};
   jest.mocked(fetchMatches).mockImplementation((status) =>

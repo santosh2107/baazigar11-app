@@ -16,6 +16,18 @@ import { useAuthStore } from '../../store/authStore';
 
 const TOP_TABS = ['Fantasy', 'Predict'] as const;
 const STATUS_FILTERS: MatchStatus[] = ['Upcoming', 'Live', 'Completed'];
+const START_CHECK_MS = 3000;
+const START_GRACE_MS = 1000;
+
+/** When the first listed match that hasn't started yet is due to start, or null if there is none. */
+function soonestStart(matches: Match[]): number | null {
+  const now = Date.now();
+  const starts = matches
+    .filter((m) => m.status === 'Upcoming')
+    .map((m) => new Date(m.startTimeUtc).getTime())
+    .filter((start) => start > now);
+  return starts.length > 0 ? Math.min(...starts) : null;
+}
 
 export function HomeScreen() {
   const profile = useAuthStore((s) => s.profile);
@@ -49,6 +61,20 @@ export function HomeScreen() {
     useCallback(() => {
       loadMatches(statusFilter);
     }, [statusFilter, loadMatches]),
+  );
+
+  // The server moves a match to Live at its start time, so ask again once the soonest listed start has passed.
+  const nextStart = soonestStart(matches);
+  useFocusEffect(
+    useCallback(() => {
+      if (nextStart === null) return;
+      const timer = setInterval(() => {
+        if (Date.now() < nextStart + START_GRACE_MS) return;
+        clearInterval(timer);
+        loadMatches(statusFilter);
+      }, START_CHECK_MS);
+      return () => clearInterval(timer);
+    }, [nextStart, statusFilter, loadMatches]),
   );
 
   const handleFilter = (status: MatchStatus) => {

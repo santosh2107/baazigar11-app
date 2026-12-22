@@ -6,7 +6,7 @@ import { Card } from '../components/Card';
 import { colors } from '../theme/colors';
 import { radii, spacing, typography } from '../theme/spacing';
 import { useAuthStore } from '../store/authStore';
-import { logout as logoutRequest } from '../api/auth';
+import { fetchProfile, logout as logoutRequest } from '../api/auth';
 import { deleteAccount, fetchMyPoints } from '../api/profile';
 import { useScreenData } from '../hooks/useScreenData';
 import { saveProblem } from '../utils/errors';
@@ -25,11 +25,29 @@ const MENU_ITEMS: MenuItem[] = [
   { label: 'Settings', icon: '⚙️', open: (n) => n.navigate('Settings') },
 ];
 
+/**
+ * Loads the points, and the name from the server too, as it may have been changed on another phone.
+ * If only the name fails to load, the saved one stays.
+ */
+async function loadPointsAndName() {
+  const [points] = await Promise.all([
+    fetchMyPoints(),
+    fetchProfile().then(
+      (fresh) => {
+        const { profile, setProfile } = useAuthStore.getState();
+        if (profile?.id === fresh.id) setProfile(fresh); // not after a log-out or for another account
+      },
+      () => {},
+    ),
+  ]);
+  return points;
+}
+
 export function ProfileScreen({ navigation }: Props) {
   const profile = useAuthStore((s) => s.profile);
   const refreshToken = useAuthStore((s) => s.refreshToken);
   const doLogout = useAuthStore((s) => s.logout);
-  const points = useScreenData(fetchMyPoints);
+  const points = useScreenData(loadPointsAndName);
   const [deleting, setDeleting] = useState(false);
 
   const handleLogout = async () => {
