@@ -28,13 +28,14 @@ docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/007_user_team_functions.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/008_points_functions.sql
 docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/009_prediction_functions.sql
+docker exec -i baazigar11-postgres psql -U postgres -d baazigar11_dev < database/010_user_functions.sql
 ```
 
-When any of `006` to `009` changes, run all four again, in order. They only create functions and views, so repeating them
-is safe and no data is lost.
+When any of `006` to `010` changes, run them all again, in order. They only create functions and views (and `010` adds one
+column if it is missing), so repeating them is safe and no data is lost.
 
 If an older version of `005_game_tables.sql` was already run, don't run it again. Add the columns that are missing, then run
-`006` to `009`:
+`006` to `010`:
 
 ```sql
 -- Came with 008
@@ -48,7 +49,8 @@ ALTER TABLE matches ADD COLUMN toss_closed BOOLEAN NOT NULL DEFAULT FALSE;
 ```
 
 `tests/points_test.sql` checks the scoring rules against a worked example, and `tests/predictions_test.sql` checks when the
-questions close, how answers are marked, the overall leaderboard and My Games. Both roll everything back, so they are safe to
+questions close, how answers are marked, the overall leaderboard and My Games. `tests/users_test.sql` checks blocking,
+unblocking, deleting an account, editing the name and the user list. All three roll everything back, so they are safe to
 run on any local database, and they never run automatically.
 
 Sample matches for local testing are in `sample/sample_matches.sql`. They never load automatically; run the file the same way.
@@ -70,6 +72,7 @@ psql -d baazigar11_dev -f 006_match_functions.sql
 psql -d baazigar11_dev -f 007_user_team_functions.sql
 psql -d baazigar11_dev -f 008_points_functions.sql
 psql -d baazigar11_dev -f 009_prediction_functions.sql
+psql -d baazigar11_dev -f 010_user_functions.sql
 ```
 
 ## Script reference
@@ -83,6 +86,7 @@ psql -d baazigar11_dev -f 009_prediction_functions.sql
 - `007_user_team_functions.sql` — reads and saves a user's fantasy team, and refuses a save once the match has started.
 - `008_points_functions.sql` — saves player stats, toss and winner, works out all points from the stats, finalizes a match, and ranks its users.
 - `009_prediction_functions.sql` — reads, saves and marks the answers to the two questions of a match, ranks users over all matches, and lists a user's games.
+- `010_user_functions.sql` — adds `users.deleted_at`, and the functions to list, block, unblock and delete users, edit a name, add up a player's points and count the dashboard numbers. A deleted account keeps its teams and answers as "Deleted player".
 
 Point `gaming-backend/src/Api/GamingBackend.Api/appsettings.Development.json`'s `ConnectionStrings:Postgres`
 at this database — already defaults to the Docker container (port `5433`, `postgres`/`postgres`).

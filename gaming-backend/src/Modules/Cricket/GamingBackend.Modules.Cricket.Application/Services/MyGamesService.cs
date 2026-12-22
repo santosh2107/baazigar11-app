@@ -25,4 +25,6 @@ public class MyGamesService : IMyGamesService
         foreach (var game in games) game.Match = matches[game.Match.Id];
         return games;
     }
+
+    public Task<MyPointsDto> GetPointsAsync(long userId) => _games.GetPointsAsync(userId);
 }

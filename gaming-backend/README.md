@@ -21,12 +21,12 @@ gaming-backend/
     Shared/GamingBackend.Shared.Common/              — ApiResponse<T>, exceptions, RoleNames constants
     Shared/GamingBackend.Shared.Infrastructure/      — PostgreSQL connection factory, Redis cache, exception middleware
     Modules/Identity/*.Domain                        — User, Role, RefreshToken entities
-    Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService
-    Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup
-    Modules/Cricket/*.Application                    — DTOs, services for matches, teams, results, predictions and My Games, FantasyTeamRules, ICricketDataProvider (mock)
+    Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService, profile and user admin services
+    Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup, the check that an account may still be used
+    Modules/Cricket/*.Application                    — DTOs, services for matches, teams, results, predictions, My Games and the dashboard, FantasyTeamRules, ICricketDataProvider (mock)
     Modules/Cricket/*.Infrastructure                 — Dapper repositories
-  tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
-  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team, result and prediction tests
+  tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow, profile and user admin
+  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team, result, prediction and dashboard tests
 ```
 
 ## Local setup
@@ -62,6 +62,10 @@ Players use a single mobile-number + OTP flow (no password):
    tokens.
 3. `POST /api/auth/refresh-token { refreshToken }` → rotates tokens.
 4. `POST /api/auth/logout { refreshToken }` → revokes the refresh token.
+
+Every request also checks that the account may still be used. A blocked or deleted account is
+refused at once (401), and can't renew its login. Each server remembers an allowed account for
+30 seconds, and forgets it at once when it blocks or deletes that account.
 
 Admin panel staff (SuperAdmin / GameManager / SupportExecutive) use
 `POST /api/auth/admin-login { email, password }` instead — seeded via

@@ -12,6 +12,9 @@ public interface IUserRepository
     Task UpdatePasswordAsync(long userId, string passwordHash);
     Task<List<string>> GetRoleNamesAsync(long userId);
     Task AssignRoleAsync(long userId, string roleName);
+    Task UpdateNameAsync(long userId, string fullName);
+    /// <summary>Removes the personal data and logs the user out everywhere. Teams and answers stay.</summary>
+    Task DeleteAsync(long userId);
 }
 
 public interface IRefreshTokenRepository

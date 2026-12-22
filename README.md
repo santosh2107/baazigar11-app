@@ -39,7 +39,10 @@ Real in Sprint 1: registration/login/OTP/JWT/refresh/logout, role-based access, 
 matches and squads (stored in PostgreSQL and entered in the admin panel until a cricket API is
 chosen), the admin Match Management screens, the mobile Home and Match Details screens,
 creating, editing and viewing a fantasy team, player stats and points, match leaderboards,
-predicting the match and toss winner with an overall leaderboard, and My Games.
+predicting the match and toss winner with an overall leaderboard, My Games, the profile (edit name, total
+points, support links, draft terms and privacy, delete account), and the admin Users and Dashboard pages,
+with block and unblock.
 
 Mock/placeholder, each labeled in its own file or on-screen: fantasy contests, the admin Predictions
-page, rewards/virtual points, notifications, reports, audit logs, settings.
+page, rewards/virtual points, notifications, reports, audit logs, settings. The terms and privacy text and the
+support email and WhatsApp number are drafts until the client gives the final ones.

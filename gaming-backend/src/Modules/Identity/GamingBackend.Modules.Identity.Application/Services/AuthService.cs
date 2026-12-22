@@ -110,8 +110,16 @@ public class AuthService : IAuthService
             throw new UnauthorizedAppException("Refresh token is invalid or has expired.");
         }
 
-        var user = await _userRepository.GetByIdAsync(existingToken.UserId)
-            ?? throw new UnauthorizedAppException("User no longer exists.");
+        var user = await _userRepository.GetByIdAsync(existingToken.UserId);
+        if (user is null || user.Status == UserStatus.Deleted)
+        {
+            throw new UnauthorizedAppException("User no longer exists.");
+        }
+
+        if (user.Status == UserStatus.Suspended)
+        {
+            throw new ForbiddenAppException("This account has been suspended. Contact support.");
+        }
 
         await _refreshTokenRepository.RevokeAsync(request.RefreshToken);
 

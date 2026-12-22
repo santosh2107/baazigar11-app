@@ -156,6 +156,19 @@ public class AuthServiceTests
         Assert.Equal("fake-access-token", result.AccessToken);
     }
 
+    [Theory]
+    [InlineData(UserStatus.Suspended, typeof(ForbiddenAppException))]
+    [InlineData(UserStatus.Deleted, typeof(UnauthorizedAppException))]
+    public async Task RefreshTokenAsync_BlockedOrDeletedUser_IsRefusedAndKeepsNoNewLogin(UserStatus status, Type refusal)
+    {
+        _refreshTokenRepository.Setup(r => r.GetByTokenAsync("valid-token"))
+            .ReturnsAsync(new RefreshToken { UserId = 5, Token = "valid-token", ExpiresAt = DateTime.UtcNow.AddDays(10) });
+        _userRepository.Setup(r => r.GetByIdAsync(5L)).ReturnsAsync(new User { Id = 5, MobileNumber = "9876543210", Status = status });
+
+        await Assert.ThrowsAsync(refusal, () => _sut.RefreshTokenAsync(new RefreshTokenRequestDto { RefreshToken = "valid-token" }));
+        _refreshTokenRepository.Verify(r => r.CreateAsync(It.IsAny<RefreshToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task LogoutAsync_RevokesRefreshToken()
     {

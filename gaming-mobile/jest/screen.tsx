@@ -1,6 +1,6 @@
 // Opens a screen without a phone, and reads or taps what is on it.
 import React from 'react';
-import { Text, TouchableOpacity } from 'react-native';
+import { Text, TextInput, TouchableOpacity } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import type { Match } from '../src/types/cricket';
 
@@ -56,3 +56,12 @@ export const match = (values: Partial<Match> = {}): Match => ({
   squadsReady: true,
   ...values,
 });
+
+/** The text field on the screen. */
+export const field = () => screen.root.findByType(TextInput);
+
+/** Types into the text field, replacing what was there. */
+export const type = (value: string) =>
+  act(async () => {
+    field().props.onChangeText(value);
+  });

@@ -90,4 +90,18 @@ public class UserRepository : IUserRepository
             "SELECT sp_assign_user_role(@UserId, @RoleName)",
             new { UserId = userId, RoleName = roleName });
     }
+
+    public async Task UpdateNameAsync(long userId, string fullName)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        await connection.ExecuteAsync(
+            "SELECT sp_update_user_name(@UserId, @FullName)",
+            new { UserId = userId, FullName = fullName });
+    }
+
+    public async Task DeleteAsync(long userId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        await connection.ExecuteAsync("SELECT sp_delete_user(@UserId)", new { UserId = userId });
+    }
 }

@@ -5,7 +5,7 @@ using GamingBackend.Shared.Infrastructure.Database;
 
 namespace GamingBackend.Modules.Cricket.Infrastructure.Repositories;
 
-/// <summary>Calls sp_get_my_games in database/009_prediction_functions.sql.</summary>
+/// <summary>Calls sp_get_my_games in database/009_prediction_functions.sql, and sp_get_my_points in 010_user_functions.sql.</summary>
 public class MyGamesRepository : IMyGamesRepository
 {
     private readonly IDbConnectionFactory _connectionFactory;
@@ -28,6 +28,13 @@ public class MyGamesRepository : IMyGamesRepository
             Winner = Answers.ToDto(row.WinnerAnswerTeamId, row.WinnerStatus, row.WinnerPoints),
             Toss = Answers.ToDto(row.TossAnswerTeamId, row.TossStatus, row.TossPoints)
         }).ToList();
+    }
+
+    public async Task<MyPointsDto> GetPointsAsync(long userId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QuerySingleAsync<MyPointsDto>(
+            "SELECT * FROM sp_get_my_points(@UserId)", new { UserId = userId });
     }
 
     private sealed class Row

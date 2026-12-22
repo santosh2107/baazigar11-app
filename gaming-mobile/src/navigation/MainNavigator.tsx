@@ -9,6 +9,9 @@ import { PredictScreen } from '../screens/PredictScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { HelpSupportScreen } from '../screens/HelpSupportScreen';
+import { EditNameScreen } from '../screens/EditNameScreen';
+import { LegalScreen } from '../screens/LegalScreen';
+import { LEGAL, type LegalPage } from '../content/legal';
 
 export type MainStackParamList = {
   Tabs: undefined;
@@ -20,6 +23,8 @@ export type MainStackParamList = {
   Notifications: undefined;
   Settings: undefined;
   HelpSupport: undefined;
+  EditName: undefined;
+  Legal: { page: LegalPage };
 };
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -36,6 +41,12 @@ export function MainNavigator() {
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       <Stack.Screen name="HelpSupport" component={HelpSupportScreen} options={{ title: 'Help & Support' }} />
+      <Stack.Screen name="EditName" component={EditNameScreen} options={{ title: 'Edit Name' }} />
+      <Stack.Screen
+        name="Legal"
+        component={LegalScreen}
+        options={({ route }) => ({ title: LEGAL[route.params.page].title })}
+      />
     </Stack.Navigator>
   );
 }

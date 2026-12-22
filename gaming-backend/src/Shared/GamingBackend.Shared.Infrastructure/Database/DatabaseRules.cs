@@ -1,11 +1,10 @@
 using System.Data;
 using GamingBackend.Shared.Common.Exceptions;
-using GamingBackend.Shared.Infrastructure.Database;
 using Npgsql;
 
-namespace GamingBackend.Modules.Cricket.Infrastructure.Repositories;
+namespace GamingBackend.Shared.Infrastructure.Database;
 
-internal static class DatabaseRules
+public static class DatabaseRules
 {
     /// <summary>Turns a rule broken inside a database function into the matching API error.</summary>
     public static async Task<T> WithRulesAsync<T>(this IDbConnectionFactory factory, Func<IDbConnection, Task<T>> action)

@@ -15,3 +15,11 @@ public class MyGameDto
     public AnswerDto? Winner { get; set; }
     public AnswerDto? Toss { get; set; }
 }
+
+/// <summary>Points that can no longer change: fantasy points of finalized matches, and marked predictions.</summary>
+public class MyPointsDto
+{
+    public decimal FantasyPoints { get; set; }
+    public int PredictionPoints { get; set; }
+    public decimal TotalPoints => FantasyPoints + PredictionPoints;
+}

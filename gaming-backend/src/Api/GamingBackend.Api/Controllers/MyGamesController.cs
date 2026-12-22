@@ -26,4 +26,11 @@ public class MyGamesController : ControllerBase
     {
         return Ok(ApiResponse<List<MyGameDto>>.Ok(await _myGamesService.GetAsync(User.GetUserId())));
     }
+
+    /// <summary>The player's total: fantasy points of finalized matches, plus prediction points.</summary>
+    [HttpGet("~/api/my-points")]
+    public async Task<ActionResult<ApiResponse<MyPointsDto>>> GetPoints()
+    {
+        return Ok(ApiResponse<MyPointsDto>.Ok(await _myGamesService.GetPointsAsync(User.GetUserId())));
+    }
 }

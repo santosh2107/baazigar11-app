@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using GamingBackend.Api.Extensions;
 using GamingBackend.Api.Hubs;
 using GamingBackend.Modules.Cricket.Infrastructure;
+using GamingBackend.Modules.Identity.Application.Interfaces;
 using GamingBackend.Modules.Identity.Infrastructure;
 using GamingBackend.Shared.Common;
 using GamingBackend.Shared.Infrastructure;
@@ -105,6 +107,20 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = builder.Configuration["Jwt:Audience"],
         IssuerSigningKey = new SymmetricSecurityKey(Convert.FromBase64String(jwtSecret)),
         ClockSkew = TimeSpan.FromSeconds(30)
+    };
+
+    // A blocked or deleted user is refused at their next request, even with a token that hasn't expired.
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var userId = context.Principal?.TryGetUserId();
+            var access = context.HttpContext.RequestServices.GetRequiredService<IUserAccess>();
+            if (userId is null || !await access.IsAllowedAsync(userId.Value))
+            {
+                context.Fail("This account can no longer be used.");
+            }
+        }
     };
 });
 builder.Services.AddAuthorization();

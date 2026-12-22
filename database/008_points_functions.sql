@@ -124,10 +124,10 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- The name other users see. Never the mobile number.
+-- The name other users see. Never the mobile number. A deleted account (status 3) keeps its place as "Deleted player".
 CREATE OR REPLACE FUNCTION fn_player_name(u users)
 RETURNS TEXT AS $$
-    SELECT COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id);
+    SELECT CASE WHEN u.status = 3 THEN 'Deleted player' ELSE COALESCE(NULLIF(trim(u.full_name), ''), 'Player ' || u.id) END;
 $$ LANGUAGE sql IMMUTABLE;
 
 -- The top teams, plus the user's own if it is lower. Equal points share a rank: 1, 1, 3.
