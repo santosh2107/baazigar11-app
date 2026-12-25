@@ -36,6 +36,11 @@ public class AuthService : IAuthService
             throw new ForbiddenAppException("This account has been suspended. Contact support.");
         }
 
+        if (user is not null)
+        {
+            await RefuseStaffAsync(user.Id);
+        }
+
         var devOtp = await _otpService.GenerateAndSendOtpAsync(request.MobileNumber);
 
         return new RegisterResponseDto
@@ -72,12 +77,29 @@ public class AuthService : IAuthService
         {
             throw new ForbiddenAppException("This account has been suspended. Contact support.");
         }
-        else if (user.Status == UserStatus.PendingVerification)
+        else
         {
-            await _userRepository.UpdateStatusAsync(user.Id, UserStatus.Active);
+            await RefuseStaffAsync(user.Id);
+            if (user.Status == UserStatus.PendingVerification)
+            {
+                await _userRepository.UpdateStatusAsync(user.Id, UserStatus.Active);
+            }
         }
 
         return await IssueTokensAsync(user!);
+    }
+
+    /// <summary>
+    /// The OTP login is for players. A staff number would otherwise get a token with its staff roles and no
+    /// password, so staff are sent to the admin site, where they log in with their password.
+    /// </summary>
+    private async Task RefuseStaffAsync(long userId)
+    {
+        var roles = await _userRepository.GetRoleNamesAsync(userId);
+        if (roles.Any(role => RoleNames.AdminRoles.Contains(role)))
+        {
+            throw new ForbiddenAppException("This number belongs to a staff account. Log in on the admin site instead.");
+        }
     }
 
     public async Task<TokenResponseDto> AdminLoginAsync(AdminLoginRequestDto request)
@@ -110,8 +132,16 @@ public class AuthService : IAuthService
             throw new UnauthorizedAppException("Refresh token is invalid or has expired.");
         }
 
-        var user = await _userRepository.GetByIdAsync(existingToken.UserId)
-            ?? throw new UnauthorizedAppException("User no longer exists.");
+        var user = await _userRepository.GetByIdAsync(existingToken.UserId);
+        if (user is null || user.Status == UserStatus.Deleted)
+        {
+            throw new UnauthorizedAppException("User no longer exists.");
+        }
+
+        if (user.Status == UserStatus.Suspended)
+        {
+            throw new ForbiddenAppException("This account has been suspended. Contact support.");
+        }
 
         await _refreshTokenRepository.RevokeAsync(request.RefreshToken);
 

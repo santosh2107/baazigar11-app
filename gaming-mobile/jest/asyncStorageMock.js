@@ -1,3 +1,4 @@
+/* eslint-env jest */
 jest.mock('@react-native-async-storage/async-storage', () => {
   let store = {};
   return {

@@ -1,8 +1,8 @@
 # Baazigar11 Admin Panel
 
-React + TypeScript + Vite. Sprint 1 scope: login, dashboard shell, user/role views, match
-management (wired to the real backend), and placeholder pages for every other module — each
-clearly marked as mock/not-yet-implemented in the UI itself.
+React + TypeScript + Vite. Login, dashboard, users, match management (all wired to the real
+backend), a role view, and placeholder pages for every other module — each clearly marked as
+mock/not-yet-implemented in the UI itself.
 
 ## Setup
 
@@ -30,7 +30,9 @@ src/
 ## What's real vs. mock in Sprint 1
 
 - **Real**: login (`/api/auth/admin-login`), `GET /api/users/me`, Match Management
-  (`GET /api/matches`, backed by the backend's mock cricket provider).
-- **Mock, clearly labeled in-page**: Users table, Fantasy Contests, Predictions, Rewards,
+  (`/api/admin/matches`: add, edit, cancel, set players, enter stats and finalize), the Dashboard
+  (`/api/admin/dashboard`) and Users (`/api/admin/users`: search, paging, block and unblock; only
+  SuperAdmin blocks).
+- **Mock, clearly labeled in-page**: Fantasy Contests, Predictions, Rewards,
   Notifications, Reports, Settings, Audit Logs — each ships with mock data or a "Sprint 2" stub
   and says so on screen.

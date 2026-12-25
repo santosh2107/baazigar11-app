@@ -24,6 +24,12 @@ public static class DependencyInjection
         services.AddScoped<IOtpService, DevOtpProvider>();
 
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserAdminRepository, UserAdminRepository>();
+        services.AddScoped<IUserAdminService, UserAdminService>();
+        services.AddScoped<IProfileService, ProfileService>();
+
+        services.AddMemoryCache();
+        services.AddSingleton<IUserAccess, UserAccess>();
 
         services.AddHostedService<ExpiredTokenCleanupService>();
 

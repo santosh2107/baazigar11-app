@@ -21,16 +21,18 @@ gaming-backend/
     Shared/GamingBackend.Shared.Common/              — ApiResponse<T>, exceptions, RoleNames constants
     Shared/GamingBackend.Shared.Infrastructure/      — PostgreSQL connection factory, Redis cache, exception middleware
     Modules/Identity/*.Domain                        — User, Role, RefreshToken entities
-    Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService
-    Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup
-    Modules/Cricket/*.Application                    — ICricketDataProvider + MockCricketDataProvider (mock fixtures)
-  tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow
+    Modules/Identity/*.Application                   — DTOs, service interfaces, AuthService, profile and user admin services
+    Modules/Identity/*.Infrastructure                — Dapper repositories, JWT, dev OTP provider, background cleanup, the check that an account may still be used
+    Modules/Cricket/*.Application                    — DTOs, services for matches, teams, results, predictions, My Games and the dashboard, FantasyTeamRules, ICricketDataProvider (mock)
+    Modules/Cricket/*.Infrastructure                 — Dapper repositories
+  tests/GamingBackend.Identity.Tests/                — xUnit + Moq tests covering the full auth flow, profile and user admin
+  tests/GamingBackend.Cricket.Tests/                 — match, squad, fantasy team, result, prediction and dashboard tests
 ```
 
 ## Local setup
 
 1. **Database + Redis** — from the repo root, run `docker compose up -d`. This starts PostgreSQL 17
-   (host port `5433`) and Redis 7 (host port `6380`) in containers, and auto-runs the four scripts
+   (host port `5433`) and Redis 7 (host port `6380`) in containers, and auto-runs the scripts
    in `../database/` on first boot. See `../docker-compose.yml` and `../database/README.md`.
 2. **Config** — `appsettings.Development.json` already points at the Docker containers
    (`ConnectionStrings:Postgres` on port 5433, `ConnectionStrings:Redis` on port 6380) with the
@@ -61,6 +63,10 @@ Players use a single mobile-number + OTP flow (no password):
 3. `POST /api/auth/refresh-token { refreshToken }` → rotates tokens.
 4. `POST /api/auth/logout { refreshToken }` → revokes the refresh token.
 
+Every request also checks that the account may still be used. A blocked or deleted account is
+refused at once (401), and can't renew its login. Each server remembers an allowed account for
+30 seconds, and forgets it at once when it blocks or deletes that account.
+
 Admin panel staff (SuperAdmin / GameManager / SupportExecutive) use
 `POST /api/auth/admin-login { email, password }` instead — seeded via
 `database/003_seed_super_admin.sql`.
@@ -70,7 +76,7 @@ Admin panel staff (SuperAdmin / GameManager / SupportExecutive) use
 - Several transitive NuGet packages resolved to `11.0.x` (targeting a future TFM) and only build on
   net8.0 via their `netstandard2.0` fallback — you'll see `TargetFramework` warnings during build.
   They don't affect correctness today; pin them explicitly once you're ready to standardize.
-- `ICricketDataProvider` is backed by `MockCricketDataProvider` — swap in an EntitySport/Roanuz
+- Matches come from PostgreSQL. `ICricketDataProvider` is still the mock and isn't used yet — swap in an EntitySport/Roanuz
   implementation before any gaming module ships for real.
 - `IOtpService`'s dev provider returns the OTP in the API response — replace with a real SMS
   gateway and drop that field before any non-dev deployment.

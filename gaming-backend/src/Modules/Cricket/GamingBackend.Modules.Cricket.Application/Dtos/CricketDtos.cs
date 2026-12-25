@@ -4,7 +4,8 @@ public enum MatchStatus
 {
     Upcoming,
     Live,
-    Completed
+    Completed,
+    Cancelled
 }
 
 public class TeamDto

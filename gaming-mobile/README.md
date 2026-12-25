@@ -1,17 +1,19 @@
 # Baazigar11 Mobile App
 
 React Native + TypeScript. Sprint 1 scope: Splash → mobile-number + OTP auth → Home (Fantasy/Predict
-tabs, match filters, match cards fed by the real backend) → My Games / Rewards / History / Profile
-tabs, plus Notifications / Settings / Help & Support screens off the Profile menu.
+tabs, match filters, match cards fed by the real backend) → My Games / Rewards / Leaderboard / Profile
+tabs, plus Edit Name / Help & Support / Terms / Privacy / Notifications / Settings screens off the
+Profile menu, and Delete account.
 
 **Point the API client at your backend** in `src/api/client.ts` (`API_BASE_URL`) — it defaults to
 `http://10.0.2.2:5000`, which reaches a backend running on your host machine from the Android
 emulator. Use your machine's LAN IP instead for a physical device.
 
-**What's real vs. mock**: auth (request-otp / verify-otp / refresh / logout) and the Home screen's
-match list hit the real backend. My Games, History, Rewards and Notifications are empty-state /
-mock placeholders — each says so in a code comment — because the fantasy/prediction/rewards engines
-ship in Sprint 2.
+**What's real vs. mock**: auth (request-otp / verify-otp / refresh / logout) and the Home, Match
+Details, fantasy team, Predict, My Games, Leaderboard and Profile screens hit the real backend. Rewards,
+Notifications and Settings are empty-state / mock placeholders — each says so in a code comment. The
+terms and privacy text (`src/content/legal.ts`) and the support contacts (`src/config/support.ts`) are
+drafts until the client gives the final ones.
 
 **Known limitation**: tokens are persisted via `AsyncStorage` (unencrypted) for Sprint 1, not
 `react-native-keychain`. Flagged in `src/store/authStore.ts` — move to Keychain/Keystore before any
