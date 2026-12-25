@@ -6,7 +6,11 @@ import { EmptyState } from '../components/EmptyState';
 export function NotificationsScreen() {
   return (
     <ScreenContainer>
-      <EmptyState icon="🔔" title="No notifications yet" description="Match reminders and contest updates will show up here." />
+      <EmptyState
+        icon="🔔"
+        title="No notifications yet"
+        description="Match reminders and contest updates will show up here."
+      />
     </ScreenContainer>
   );
 }

@@ -56,6 +56,51 @@ public class AuthServiceTests
             _sut.RequestOtpAsync(new RegisterRequestDto { MobileNumber = "9876543210" }));
     }
 
+    [Theory]
+    [InlineData(RoleNames.SupportExecutive)]
+    [InlineData(RoleNames.GameManager)]
+    [InlineData(RoleNames.SuperAdmin)]
+    public async Task RequestOtpAsync_StaffNumber_IsRefusedAndSendsNoOtp(string role)
+    {
+        _userRepository.Setup(r => r.GetByMobileNumberAsync("9000000090"))
+            .ReturnsAsync(new User { Id = 2, MobileNumber = "9000000090", Status = UserStatus.Active });
+        _userRepository.Setup(r => r.GetRoleNamesAsync(2L)).ReturnsAsync(new List<string> { role });
+
+        var refusal = await Assert.ThrowsAsync<ForbiddenAppException>(() =>
+            _sut.RequestOtpAsync(new RegisterRequestDto { MobileNumber = "9000000090" }));
+
+        Assert.Contains("admin site", refusal.Message);
+        _otpService.Verify(s => s.GenerateAndSendOtpAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RequestOtpAsync_ExistingPlayer_GeneratesOtp()
+    {
+        _userRepository.Setup(r => r.GetByMobileNumberAsync("9876543210"))
+            .ReturnsAsync(new User { Id = 5, MobileNumber = "9876543210", Status = UserStatus.Active });
+        _userRepository.Setup(r => r.GetRoleNamesAsync(5L)).ReturnsAsync(new List<string> { RoleNames.Player });
+        _otpService.Setup(s => s.GenerateAndSendOtpAsync("9876543210")).ReturnsAsync("123456");
+
+        var result = await _sut.RequestOtpAsync(new RegisterRequestDto { MobileNumber = "9876543210" });
+
+        Assert.Equal("123456", result.DevOtp);
+    }
+
+    [Fact]
+    public async Task VerifyOtpAsync_StaffNumber_IsRefusedAndGetsNoTokens()
+    {
+        _otpService.Setup(s => s.VerifyOtpAsync("9000000090", "123456")).ReturnsAsync(true);
+        _userRepository.Setup(r => r.GetByMobileNumberAsync("9000000090"))
+            .ReturnsAsync(new User { Id = 2, MobileNumber = "9000000090", Status = UserStatus.Active });
+        _userRepository.Setup(r => r.GetRoleNamesAsync(2L)).ReturnsAsync(new List<string> { RoleNames.SupportExecutive });
+
+        await Assert.ThrowsAsync<ForbiddenAppException>(() =>
+            _sut.VerifyOtpAsync(new VerifyOtpRequestDto { MobileNumber = "9000000090", Otp = "123456" }));
+
+        _refreshTokenRepository.Verify(r => r.CreateAsync(It.IsAny<RefreshToken>()), Times.Never);
+        _jwtTokenService.Verify(s => s.GenerateAccessToken(It.IsAny<User>(), It.IsAny<List<string>>()), Times.Never);
+    }
+
     [Fact]
     public async Task VerifyOtpAsync_InvalidOtp_ThrowsValidationException()
     {
@@ -154,6 +199,19 @@ public class AuthServiceTests
 
         _refreshTokenRepository.Verify(r => r.RevokeAsync("valid-token"), Times.Once);
         Assert.Equal("fake-access-token", result.AccessToken);
+    }
+
+    [Theory]
+    [InlineData(UserStatus.Suspended, typeof(ForbiddenAppException))]
+    [InlineData(UserStatus.Deleted, typeof(UnauthorizedAppException))]
+    public async Task RefreshTokenAsync_BlockedOrDeletedUser_IsRefusedAndKeepsNoNewLogin(UserStatus status, Type refusal)
+    {
+        _refreshTokenRepository.Setup(r => r.GetByTokenAsync("valid-token"))
+            .ReturnsAsync(new RefreshToken { UserId = 5, Token = "valid-token", ExpiresAt = DateTime.UtcNow.AddDays(10) });
+        _userRepository.Setup(r => r.GetByIdAsync(5L)).ReturnsAsync(new User { Id = 5, MobileNumber = "9876543210", Status = status });
+
+        await Assert.ThrowsAsync(refusal, () => _sut.RefreshTokenAsync(new RefreshTokenRequestDto { RefreshToken = "valid-token" }));
+        _refreshTokenRepository.Verify(r => r.CreateAsync(It.IsAny<RefreshToken>()), Times.Never);
     }
 
     [Fact]

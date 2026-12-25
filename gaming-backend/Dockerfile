@@ -12,6 +12,7 @@ COPY src/Modules/Identity/GamingBackend.Modules.Identity.Domain/GamingBackend.Mo
 COPY src/Modules/Identity/GamingBackend.Modules.Identity.Application/GamingBackend.Modules.Identity.Application.csproj src/Modules/Identity/GamingBackend.Modules.Identity.Application/
 COPY src/Modules/Identity/GamingBackend.Modules.Identity.Infrastructure/GamingBackend.Modules.Identity.Infrastructure.csproj src/Modules/Identity/GamingBackend.Modules.Identity.Infrastructure/
 COPY src/Modules/Cricket/GamingBackend.Modules.Cricket.Application/GamingBackend.Modules.Cricket.Application.csproj src/Modules/Cricket/GamingBackend.Modules.Cricket.Application/
+COPY src/Modules/Cricket/GamingBackend.Modules.Cricket.Infrastructure/GamingBackend.Modules.Cricket.Infrastructure.csproj src/Modules/Cricket/GamingBackend.Modules.Cricket.Infrastructure/
 
 RUN dotnet restore src/Api/GamingBackend.Api/GamingBackend.Api.csproj
 

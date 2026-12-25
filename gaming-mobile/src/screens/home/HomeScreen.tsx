@@ -1,48 +1,89 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ScreenContainer } from '../../components/ScreenContainer';
 import { MatchCard } from '../../components/MatchCard';
 import { EmptyState } from '../../components/EmptyState';
 import { Loader } from '../../components/Loader';
+import { Segments } from '../../components/Segments';
 import { colors } from '../../theme/colors';
 import { radii, spacing, typography } from '../../theme/spacing';
 import { fetchMatches } from '../../api/matches';
+import type { MainStackParamList } from '../../navigation/MainNavigator';
 import type { Match, MatchStatus } from '../../types/cricket';
 import { useAuthStore } from '../../store/authStore';
 
-type TopTab = 'Fantasy' | 'Predict';
+const TOP_TABS = ['Fantasy', 'Predict'] as const;
 const STATUS_FILTERS: MatchStatus[] = ['Upcoming', 'Live', 'Completed'];
+const START_CHECK_MS = 3000;
+const START_GRACE_MS = 1000;
+
+/** When the first listed match that hasn't started yet is due to start, or null if there is none. */
+function soonestStart(matches: Match[]): number | null {
+  const now = Date.now();
+  const starts = matches
+    .filter((m) => m.status === 'Upcoming')
+    .map((m) => new Date(m.startTimeUtc).getTime())
+    .filter((start) => start > now);
+  return starts.length > 0 ? Math.min(...starts) : null;
+}
 
 export function HomeScreen() {
   const profile = useAuthStore((s) => s.profile);
-  const [topTab, setTopTab] = useState<TopTab>('Fantasy');
-  const [statusFilter, setStatusFilter] = useState<MatchStatus>('Live');
+  const navigation = useNavigation<NativeStackNavigationProp<MainStackParamList>>();
+  const [topTab, setTopTab] = useState<(typeof TOP_TABS)[number]>('Fantasy');
+  const [statusFilter, setStatusFilter] = useState<MatchStatus>('Upcoming');
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const latestRequest = useRef(0);
+
   const loadMatches = useCallback(async (status: MatchStatus) => {
+    // A slow answer for a tab the user has already left must not replace the current list.
+    const request = ++latestRequest.current;
     try {
-      setErrorMessage(null);
       const result = await fetchMatches(status);
+      if (request !== latestRequest.current) return;
       setMatches(result);
+      setErrorMessage(null);
     } catch {
+      if (request !== latestRequest.current) return;
       setErrorMessage("Couldn't load matches. Pull down to retry.");
     }
+    setLoading(false);
   }, []);
 
-  useEffect(() => {
+  // Runs for a new filter, and again whenever the user comes back to this screen.
+  useFocusEffect(
+    useCallback(() => {
+      loadMatches(statusFilter);
+    }, [statusFilter, loadMatches]),
+  );
+
+  // The server moves a match to Live at its start time, so ask again once the soonest listed start has passed.
+  const nextStart = soonestStart(matches);
+  useFocusEffect(
+    useCallback(() => {
+      if (nextStart === null) return;
+      const timer = setInterval(() => {
+        if (Date.now() < nextStart + START_GRACE_MS) return;
+        clearInterval(timer);
+        loadMatches(statusFilter);
+      }, START_CHECK_MS);
+      return () => clearInterval(timer);
+    }, [nextStart, statusFilter, loadMatches]),
+  );
+
+  const handleFilter = (status: MatchStatus) => {
+    if (status === statusFilter) return;
+    setMatches([]);
+    setErrorMessage(null);
     setLoading(true);
-    loadMatches(statusFilter).finally(() => setLoading(false));
-  }, [statusFilter, loadMatches]);
+    setStatusFilter(status);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -60,18 +101,12 @@ export function HomeScreen() {
           </View>
         </View>
 
-        <View style={styles.topTabs}>
-          {(['Fantasy', 'Predict'] as TopTab[]).map((tab) => (
-            <TouchableOpacity key={tab} style={[styles.topTab, topTab === tab && styles.topTabActive]} onPress={() => setTopTab(tab)}>
-              <Text style={[styles.topTabText, topTab === tab && styles.topTabTextActive]}>{tab}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <Segments options={TOP_TABS} selected={topTab} onSelect={setTopTab} style={styles.topTabs} />
       </View>
 
       <FlatList
         data={matches}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.listContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} colors={[colors.primary]} />}
         ListHeaderComponent={
@@ -88,7 +123,7 @@ export function HomeScreen() {
                 <TouchableOpacity
                   key={status}
                   style={[styles.filterChip, statusFilter === status && styles.filterChipActive]}
-                  onPress={() => setStatusFilter(status)}>
+                  onPress={() => handleFilter(status)}>
                   <Text style={[styles.filterChipText, statusFilter === status && styles.filterChipTextActive]}>
                     {status}
                   </Text>
@@ -99,12 +134,20 @@ export function HomeScreen() {
             {errorMessage && <Text style={styles.errorText}>{errorMessage}</Text>}
           </>
         }
-        renderItem={({ item }) => <MatchCard match={item} />}
+        renderItem={({ item }) => (
+          <MatchCard
+            match={item}
+            onPress={() => navigation.navigate(topTab === 'Predict' ? 'Predict' : 'MatchDetails', { matchId: item.id })}
+          />
+        )}
         ListEmptyComponent={
           loading ? (
             <Loader label="Loading matches…" />
-          ) : (
-            <EmptyState title={`No ${statusFilter.toLowerCase()} matches`} description="Check back soon for more cricket action." />
+          ) : errorMessage ? undefined : (
+            <EmptyState
+              title={`No ${statusFilter.toLowerCase()} matches`}
+              description="Check back soon for more cricket action."
+            />
           )
         }
       />
@@ -125,11 +168,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileIconText: { ...typography.bodyBold, color: colors.textInverse },
-  topTabs: { flexDirection: 'row', marginTop: spacing.md, backgroundColor: colors.surfaceMuted, borderRadius: radii.pill, padding: 4 },
-  topTab: { flex: 1, paddingVertical: spacing.sm, alignItems: 'center', borderRadius: radii.pill },
-  topTabActive: { backgroundColor: colors.surface },
-  topTabText: { ...typography.bodyBold, color: colors.textMuted },
-  topTabTextActive: { color: colors.primary },
+  topTabs: { marginTop: spacing.md },
   listContent: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   banner: { backgroundColor: colors.navy, borderRadius: radii.lg, padding: spacing.lg, marginTop: spacing.md },
   bannerTitle: { ...typography.h3, color: colors.textInverse },

@@ -29,9 +29,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Cricket", "Cricket", "{C159
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamingBackend.Modules.Cricket.Application", "src\Modules\Cricket\GamingBackend.Modules.Cricket.Application\GamingBackend.Modules.Cricket.Application.csproj", "{136E3EF9-8E6D-4572-BBE8-821940CF4A71}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamingBackend.Modules.Cricket.Infrastructure", "src\Modules\Cricket\GamingBackend.Modules.Cricket.Infrastructure\GamingBackend.Modules.Cricket.Infrastructure.csproj", "{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11}"
+EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{EB709190-F355-467D-8498-B13FF8AF052D}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamingBackend.Identity.Tests", "tests\GamingBackend.Identity.Tests\GamingBackend.Identity.Tests.csproj", "{97E4AEFB-9C02-4E1D-A8CD-798C8FCE449B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamingBackend.Cricket.Tests", "tests\GamingBackend.Cricket.Tests\GamingBackend.Cricket.Tests.csproj", "{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -74,6 +78,14 @@ Global
 		{97E4AEFB-9C02-4E1D-A8CD-798C8FCE449B}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{97E4AEFB-9C02-4E1D-A8CD-798C8FCE449B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{97E4AEFB-9C02-4E1D-A8CD-798C8FCE449B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{73BFA865-39CF-454D-91D1-15FF52E17FEB} = {FD90003D-4D4F-4CDA-853B-F75C5B6DFDAE}
@@ -89,5 +101,7 @@ Global
 		{C15986AB-38FF-450F-916B-86CFD3BEACA3} = {A06AFB5D-4593-4C99-B9B9-C996A0065567}
 		{136E3EF9-8E6D-4572-BBE8-821940CF4A71} = {C15986AB-38FF-450F-916B-86CFD3BEACA3}
 		{97E4AEFB-9C02-4E1D-A8CD-798C8FCE449B} = {EB709190-F355-467D-8498-B13FF8AF052D}
+		{0F3B7C52-5D0E-4E0B-9C54-6B1F0B7A2D11} = {C15986AB-38FF-450F-916B-86CFD3BEACA3}
+		{5A9D1E84-2C47-4B7E-8F36-D3C1A4E95B22} = {EB709190-F355-467D-8498-B13FF8AF052D}
 	EndGlobalSection
 EndGlobal

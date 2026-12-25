@@ -4,7 +4,10 @@ public enum UserStatus
 {
     PendingVerification = 0,
     Active = 1,
-    Suspended = 2
+    /// <summary>Blocked by an admin.</summary>
+    Suspended = 2,
+    /// <summary>The user deleted their account. Name, mobile number and email are removed.</summary>
+    Deleted = 3
 }
 
 public class User

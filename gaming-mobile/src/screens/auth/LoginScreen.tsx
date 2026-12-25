@@ -36,7 +36,7 @@ export function LoginScreen({ navigation }: Props) {
   };
 
   return (
-    <ScreenContainer style={styles.container}>
+    <ScreenContainer style={styles.container} keyboardAware>
       <View style={styles.hero}>
         <Text style={styles.icon}>🏏</Text>
         <Text style={styles.title}>Welcome to Baazigar11</Text>

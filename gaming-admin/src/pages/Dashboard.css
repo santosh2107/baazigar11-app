@@ -1,18 +1,24 @@
-.dashboard-title {
-  margin: 0 0 4px;
+.dashboard-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.dashboard-mock-note {
-  margin: 0 0 20px;
-  font-size: 13px;
-  color: var(--color-text-muted);
+.dashboard-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dashboard-title {
+  margin: 0;
 }
 
 .dashboard-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  margin-bottom: 24px;
 }
 
 .dashboard-stat-card {
@@ -25,15 +31,25 @@
   color: var(--color-primary);
 }
 
+.dashboard-stat-small {
+  font-size: 18px;
+  line-height: 42px;
+}
+
 .dashboard-stat-label {
   margin-top: 4px;
   font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dashboard-stat-note {
+  margin-top: 2px;
+  font-size: 12px;
   color: var(--color-text-muted);
 }
 
-.dashboard-checklist {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 14px;
-  line-height: 2;
+.dashboard-stat-failed {
+  color: var(--color-danger);
+  font-weight: 600;
 }
